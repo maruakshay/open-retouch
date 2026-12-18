@@ -430,3 +430,89 @@ describe('Zod ↔ JSON Schema parity', () => {
     }
   });
 });
+
+describe('pen-tool path masks', () => {
+  const curve = {
+    type: 'path',
+    nodes: [
+      { at: [0.3, 0.2], out: [0.45, 0.1] },
+      { at: [0.7, 0.3], in: [0.6, 0.15], out: [0.8, 0.5] },
+      { at: [0.5, 0.9] },
+    ],
+  };
+
+  it('accepts anchors with and without Bézier handles, off-canvas allowed', () => {
+    const mask = {
+      ...curve,
+      nodes: [...curve.nodes, { at: [-0.1, 1.2] }],
+      refine: { feather: 0.002 },
+    };
+    expect(
+      errorsOf({
+        ...base,
+        masks: { cut: mask },
+        steps: [{ id: 'e', op: 'exposure', ev: 1, mask: 'cut' }],
+      }),
+    ).toEqual([]);
+  });
+
+  it('allows a two-anchor curved path but not a two-anchor straight one', () => {
+    const lens = {
+      type: 'path',
+      nodes: [
+        { at: [0.2, 0.5], out: [0.2, 0.2], in: [0.2, 0.8] },
+        { at: [0.8, 0.5], in: [0.8, 0.2], out: [0.8, 0.8] },
+      ],
+    };
+    expect(errorsOf({ ...base, masks: { lens } })).toEqual([]);
+    const line = { type: 'path', nodes: [{ at: [0.2, 0.5] }, { at: [0.8, 0.5] }] };
+    expect(errorsOf({ ...base, masks: { line } })[0]).toMatchObject({
+      path: 'masks.line.nodes',
+      message: 'a path with only corner points needs at least 3 nodes',
+    });
+  });
+
+  it('rejects unknown node fields with a suggestion', () => {
+    const bad = {
+      type: 'path',
+      nodes: [{ at: [0.1, 0.1], handleOut: [0.2, 0.2] }, { at: [0.5, 0.5] }, { at: [0.1, 0.9] }],
+    };
+    const [issue] = errorsOf({ ...base, masks: { bad } });
+    expect(issue).toMatchObject({ code: 'unknown_field', path: 'masks.bad.nodes[0]' });
+  });
+
+  it('works as an inline retouch region, kept inside the frame', () => {
+    const region = {
+      type: 'path',
+      nodes: [{ at: [0.1, 0.1] }, { at: [0.3, 0.1], out: [0.35, 0.2] }, { at: [0.2, 0.3] }],
+    };
+    expect(errorsOf({ ...base, retouch: [{ id: 'r', op: 'inpaint', region }] })).toEqual([]);
+    const outside = { ...region, nodes: [{ at: [-0.1, 0.1] }, ...region.nodes.slice(1)] };
+    expect(
+      errorsOf({ ...base, retouch: [{ id: 'r', op: 'inpaint', region: outside }] }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('is listed in the catalog and has its own schema slice', () => {
+    expect(MASK_TYPES).toContain('path');
+    expect(editFileJsonSchemaSlice('mask:path')?.title).toBe('PathMask');
+  });
+
+  it('warns when a path mask is in a look (it fits one image)', () => {
+    const parsed = parseDocument({
+      version: 1,
+      kind: 'look',
+      masks: { cut: curve },
+      steps: [{ id: 'e', op: 'exposure', ev: 1, mask: 'cut' }],
+    });
+    expect(codes(checkSemantics(parsed.document!))).toEqual(['image_specific_in_look']);
+  });
+
+  it('explains a one-mask combine', () => {
+    const [issue] = errorsOf({
+      ...base,
+      masks: { a: curve, b: { type: 'combine', op: 'add', masks: ['a'] } },
+    });
+    expect(issue?.hint).toContain('"invert": true');
+  });
+});

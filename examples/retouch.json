@@ -21,6 +21,28 @@
       "center": [0.5, 1.3],
       "radius": 0.7,
       "feather": 0.8
+    },
+    "window": {
+      "type": "path",
+      "nodes": [
+        {
+          "at": [0.62, 0.08]
+        },
+        {
+          "at": [0.95, 0.08],
+          "out": [0.99, 0.2]
+        },
+        {
+          "at": [0.95, 0.45],
+          "in": [0.99, 0.33]
+        },
+        {
+          "at": [0.62, 0.45]
+        }
+      ],
+      "refine": {
+        "feather": 0.003
+      }
     }
   },
   "retouch": [
@@ -59,6 +81,13 @@
     }
   ],
   "steps": [
+    {
+      "id": "window-cut",
+      "op": "exposure",
+      "ev": -0.2,
+      "mask": "window",
+      "note": "pen-tool cut-out with a curved edge"
+    },
     {
       "id": "haze",
       "op": "dehaze",

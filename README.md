@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg" />
+    <img src="docs/assets/logo.svg" alt="openretouch" width="330" />
+  </picture>
+</p>
+
 # openretouch
 
 **Remotion for photo editing.** Drop in photos, tell your AI coding agent (Claude Code, Codex, …) how
@@ -32,6 +39,8 @@ flowchart LR
   I -- "clipping? halos?<br/>skin tone? too much?" --> A
   R --> X[export<br/>JPG · PNG · WebP · AVIF · TIFF · PSD]
 ```
+
+How it works, with an interactive demo: [docs/index.html](docs/index.html).
 
 ## Quick start (Phase 0)
 
@@ -108,7 +117,7 @@ Exit codes: `0` ok, `1` invalid input, `2` usage error. Output is always one JSO
 | 1a — Core pipeline    | Decode + ICC → linear Rec.2020 Float32, exposure/contrast/tone/levels/curves/WB, exports + presets, `render --proxy` |
 | 1b — Core ops         | HSL, vibrance, LUT, clarity, sharpen, noise reduction, grain, vignette, geometry                                     |
 | 2 — Inspect           | Metrics JSON, before/after, histograms, auto crops; first draft of the `openretouch-core` agent skill                |
-| 3 — Masks             | Gradient/radial/polygon/brush/luminance/color masks, combine, refine, mask previews                                  |
+| 3 — Masks             | Gradient/radial/polygon/pen-path/brush/luminance/color masks, combine, refine, mask previews                         |
 | 4 — Layered PSD       | 8/16-bit PSD with step layers, layer masks, optional live adjustment layers                                          |
 | 5 — AI infrastructure | Provider interface, model cache, subject + prompted segmentation (ONNX)                                              |
 | 6 — Retouch           | Heal/clone, LaMa inpainting, remote provider (fal.ai), result caching                                                |

@@ -131,3 +131,12 @@ a version bump, because no v1 files exist outside this repository.
 `@openretouch/schema` has no Node built-ins, so the future web studio can validate edits in the
 browser. File loading (fs, crypto, path policy) lives in `@openretouch/schema/node`. A test fails if a
 pure module imports `node:*` or the loader.
+
+## D20: Pen-tool path masks (2026-12-18)
+
+Hand-drawn polygons left visible gaps along curved edges when cutting out a person. Added
+`"type": "path"`: anchors with optional absolute Bézier handles (`in`/`out`), closed automatically,
+as a mask and as an inline retouch region. This is how retouchers cut precise selections
+(Photoshop's Pen tool), it maps 1:1 to PSD vector masks for Phase 4, and it is easier for an agent
+to refine than a dense polygon. Additive within schema v1 (new mask type). Rejected: an SVG path
+string (`d`), because it cannot be validated field by field and errors could not point to a node.

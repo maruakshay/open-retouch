@@ -10,16 +10,16 @@ small schema for one of them (e.g. `exposure`, `heal`, `mask:radial`, `geometry`
 
 ## Conventions
 
-| Thing             | Rule                                                                                                                                                 |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Coordinates       | Normalized `[x, y]`, origin top-left, relative to the **source** image (before geometry).                                                            |
-| Mask geometry     | Gradient points, radial centers, polygon and brush points may lie **outside the frame** (−1…2), e.g. a graduated filter that starts above the image. |
-| Boxes and regions | `[x0, y0, x1, y1]` and retouch shapes stay inside the frame (0–1), `x0 < x1`, `y0 < y1`.                                                             |
-| Lengths           | Fractions of the source image's **long edge** (feather, brush size, clarity radius). Exception: `sharpen.radius` is in full-resolution pixels.       |
-| Sliders           | −100…100, `0` = no change (Lightroom/ACR vocabulary).                                                                                                |
-| Ids               | Lowercase, start with a letter, `a-z 0-9 - _`. Unique across `retouch` and `steps`.                                                                  |
-| Strictness        | Unknown keys are errors (typos never silently do nothing).                                                                                           |
-| Paths             | `source`, `extends`, `lut.file` are relative to the file that declares them, and must stay inside the [project root](#path-policy).                  |
+| Thing             | Rule                                                                                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Coordinates       | Normalized `[x, y]`, origin top-left, relative to the **source** image (before geometry).                                                                      |
+| Mask geometry     | Gradient points, radial centers, polygon, pen-path and brush points may lie **outside the frame** (−1…2), e.g. a graduated filter that starts above the image. |
+| Boxes and regions | `[x0, y0, x1, y1]` and retouch shapes stay inside the frame (0–1), `x0 < x1`, `y0 < y1`.                                                                       |
+| Lengths           | Fractions of the source image's **long edge** (feather, brush size, clarity radius). Exception: `sharpen.radius` is in full-resolution pixels.                 |
+| Sliders           | −100…100, `0` = no change (Lightroom/ACR vocabulary).                                                                                                          |
+| Ids               | Lowercase, start with a letter, `a-z 0-9 - _`. Unique across `retouch` and `steps`.                                                                            |
+| Strictness        | Unknown keys are errors (typos never silently do nothing).                                                                                                     |
+| Paths             | `source`, `extends`, `lut.file` are relative to the file that declares them, and must stay inside the [project root](#path-policy).                            |
 
 ## Render order
 
@@ -48,17 +48,49 @@ source ─► retouch (cleanup) ─► steps (tone → color → local → finis
 Common fields on every mask: `invert` (bool), `density` (0–1 max strength),
 `refine: { feather (0–0.5), expand (−0.25–0.25), smooth (0–1, edge-aware) }`.
 
-| `type`            | Fields                                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `linear-gradient` | `from` (fully on), `to` (fully off); either may be outside the frame                                                                       |
-| `radial`          | `center` (may be off-canvas), `radius` (fraction of long edge), `aspect?`, `rotation?` (deg), `feather?` (fraction of radius, default 0.5) |
-| `polygon`         | `points` (≥ 3)                                                                                                                             |
-| `brush`           | `strokes: [{ points, size, hardness?, erase? }]`                                                                                           |
-| `luminance-range` | `range: [low, high]` (perceptual 0–1), `softness?`                                                                                         |
-| `color-range`     | `color` (`#rrggbb`), `tolerance?` (ΔE2000, default 15), `softness?`                                                                        |
-| `ai-subject`      | `provider?`, `model?`: main subject (person, product, animal)                                                                              |
-| `ai-segment`      | `prompt: { box?, points?: [{ at, label: include\|exclude }] }`, `provider?`, `model?`                                                      |
-| `combine`         | `op: add\|subtract\|intersect`, `masks: [names…]` (no cycles)                                                                              |
+| `type`            | Fields                                                                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `linear-gradient` | `from` (fully on), `to` (fully off); either may be outside the frame                                                                                                                 |
+| `radial`          | `center` (may be off-canvas), `radius` (fraction of long edge), `aspect?`, `rotation?` (deg), `feather?` (fraction of radius, default 0.5)                                           |
+| `polygon`         | `points` (≥ 3)                                                                                                                                                                       |
+| `path`            | Pen tool: `nodes: [{ at, in?, out? }]`, anchors with optional Bézier handles (absolute positions). No handles = corner. Closed automatically. See [Pen-tool paths](#pen-tool-paths). |
+| `brush`           | `strokes: [{ points, size, hardness?, erase? }]`                                                                                                                                     |
+| `luminance-range` | `range: [low, high]` (perceptual 0–1), `softness?`                                                                                                                                   |
+| `color-range`     | `color` (`#rrggbb`), `tolerance?` (ΔE2000, default 15), `softness?`                                                                                                                  |
+| `ai-subject`      | `provider?`, `model?`: main subject (person, product, animal)                                                                                                                        |
+| `ai-segment`      | `prompt: { box?, points?: [{ at, label: include\|exclude }] }`, `provider?`, `model?`                                                                                                |
+| `combine`         | `op: add\|subtract\|intersect`, `masks: [names…]` (no cycles)                                                                                                                        |
+
+## Pen-tool paths
+
+`"type": "path"` is Photoshop's Pen tool as data, for precise cut-outs (a person, a product, a
+window). Polygons are fine for straight edges; paths follow curves with few points.
+
+```json
+"subject": {
+  "type": "path",
+  "nodes": [
+    { "at": [0.55, 0.44] },
+    { "at": [0.62, 0.43], "in": [0.58, 0.42], "out": [0.67, 0.44] },
+    { "at": [0.70, 0.55], "in": [0.71, 0.48] },
+    { "at": [0.60, 1.0] }
+  ],
+  "refine": { "feather": 0.002 }
+}
+```
+
+- `at` is the anchor. `in` and `out` are the handle ends you would drag in an editor (absolute
+  positions, not offsets). Omit both for a sharp corner, set both on a line through the anchor
+  for a smooth curve.
+- Segments between two anchors are cubic Béziers using the first anchor's `out` and the next
+  anchor's `in` (missing handles fall back to the anchor, i.e. a straight line).
+- The path closes automatically. Anchors may lie outside the frame (−1…2) so an edge can run off
+  the image cleanly.
+- To keep a clean edge without a halo when the background changes a lot, cut slightly inside the
+  subject with a small choke: `"refine": { "expand": 0.002, "feather": 0.002 }` on the inverted
+  (background) mask. For holes (the gap between an arm and the body), draw a second path and use
+  `combine` with `subtract`.
+- Paths fit one image, so `validate` warns when one is in a look.
 
 ## Retouch (cleanup)
 
@@ -78,7 +110,7 @@ Common fields: `id`, `opacity?`, `enabled?`, `note?`. No `mask` or `blend`: `reg
 | `generative-fill` | `region`, `prompt`, `negativePrompt?`, `provider?`, `model?`, `seed?` |
 
 `region` is a mask name or an inline shape: `{ "type": "box", "box": [...] }`,
-`{ "type": "polygon", "points": [...] }`, or `{ "type": "brush", "strokes": [...] }`.
+`{ "type": "polygon", "points": [...] }`, `{ "type": "path", "nodes": [...] }` (pen tool), or `{ "type": "brush", "strokes": [...] }`.
 
 Generative results are recorded in a sidecar `<edit>.lock.json` (provider, model version, seed, input
 hashes) and cached, so re-rendering is deterministic until you ask to regenerate.

@@ -187,6 +187,9 @@
           "$ref": "#/$defs/PolygonMask"
         },
         {
+          "$ref": "#/$defs/PathMask"
+        },
+        {
           "$ref": "#/$defs/BrushMask"
         },
         {
@@ -372,6 +375,58 @@
       "required": [
         "type",
         "points"
+      ],
+      "additionalProperties": false
+    },
+    "PathMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "path"
+        },
+        "nodes": {
+          "minItems": 2,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathNode"
+          },
+          "description": "Pen-tool anchors in drawing order (either direction). Closed automatically. Use for precise cut-outs along edges."
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "nodes"
+      ],
+      "additionalProperties": false
+    },
+    "PathNode": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "Anchor point.",
+          "$ref": "#/$defs/MPoint"
+        },
+        "in": {
+          "description": "Handle controlling the curve coming INTO this anchor. Omit for a corner.",
+          "$ref": "#/$defs/MPoint"
+        },
+        "out": {
+          "description": "Handle controlling the curve LEAVING this anchor. Omit for a corner.",
+          "$ref": "#/$defs/MPoint"
+        }
+      },
+      "required": [
+        "at"
       ],
       "additionalProperties": false
     },
@@ -819,6 +874,45 @@
               "properties": {
                 "type": {
                   "type": "string",
+                  "const": "path"
+                },
+                "nodes": {
+                  "minItems": 2,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "description": "Anchor point.",
+                        "$ref": "#/$defs/NPoint"
+                      },
+                      "in": {
+                        "description": "Handle controlling the curve coming INTO this anchor. Omit for a corner.",
+                        "$ref": "#/$defs/NPoint"
+                      },
+                      "out": {
+                        "description": "Handle controlling the curve LEAVING this anchor. Omit for a corner.",
+                        "$ref": "#/$defs/NPoint"
+                      }
+                    },
+                    "required": [
+                      "at"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "type",
+                "nodes"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
                   "const": "brush"
                 },
                 "strokes": {
@@ -838,7 +932,7 @@
           ]
         }
       ],
-      "description": "Area to retouch: a mask name, or an inline box/polygon/brush shape."
+      "description": "Area to retouch: a mask name, or an inline box/polygon/path/brush shape."
     },
     "StepId": {
       "description": "Stable, unique id. Agents target steps by id (\"make step look weaker\").",

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 64" role="img" aria-labelledby="t">
+  <title id="t">openretouch</title>
+  <defs>
+    <linearGradient id="curve" x1="14" y1="50" x2="50" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2bb3b1"/>
+      <stop offset="1" stop-color="#ffb347"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#14161a"/>
+  <path d="M11 25V11h14M53 39v14H39" fill="none" stroke="#e9e6df" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 50C30 50 34 14 50 14" fill="none" stroke="url(#curve)" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="4.6" fill="#14161a" stroke="#e9e6df" stroke-width="2.6"/>
+  <text x="80" y="43" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" letter-spacing="-0.8"><tspan fill="#9aa0aa" font-weight="500">open</tspan><tspan fill="#f1eee8" font-weight="750">retouch</tspan></text>
+</svg>

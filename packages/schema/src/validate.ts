@@ -171,6 +171,20 @@ function zodIssueToIssue(issue: z.core.$ZodIssue, raw: Raw, kindIsLook: boolean)
       };
     }
   }
+  if (
+    issue.code === 'too_small' &&
+    issue.path.length === 3 &&
+    issue.path[0] === 'masks' &&
+    issue.path[2] === 'masks'
+  ) {
+    return {
+      severity: 'error',
+      code: 'schema',
+      path,
+      message: 'a combine mask needs at least 2 masks',
+      hint: 'To use the opposite of one mask, add "invert": true to that mask (or a copy of it) instead of combining.',
+    };
+  }
   return { severity: 'error', code: 'schema', path, message: issue.message };
 }
 
@@ -466,7 +480,7 @@ export function checkSemantics(doc: EditDocument): Issue[] {
 
   if (doc.kind === 'look') {
     for (const [name, mask] of Object.entries(masks)) {
-      if (mask.type === 'polygon' || mask.type === 'brush' || mask.type === 'ai-segment') {
+      if (['polygon', 'path', 'brush', 'ai-segment'].includes(mask.type)) {
         issues.push({
           severity: 'warning',
           code: 'image_specific_in_look',

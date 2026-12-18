@@ -3,7 +3,7 @@
  *
  * Conventions (read docs/edit-file.md for the full reference):
  * - Coordinates are normalized 0–1, origin top-left, relative to the SOURCE image (before geometry).
- *   Mask geometry (gradients, radials, polygons, brushes) may extend past the frame (−1…2).
+ *   Mask geometry (gradients, radials, polygons, pen paths, brushes) may extend past the frame (−1…2).
  * - Lengths (feather, blur radius, brush size, …) are fractions of the source image's long edge,
  *   so a proxy render matches the full-resolution render. Sharpen radius is the one exception.
  * - Sliders are −100…100 with 0 = no change, matching the vocabulary of Lightroom/ACR.
@@ -167,6 +167,45 @@ const PolygonMask = z.strictObject({
   ...maskBase,
 });
 
+/**
+ * Pen-tool path (Photoshop's Pen tool): anchor points with optional Bézier handles. A node
+ * without handles is a sharp corner; with handles it is a smooth curve. Handles are absolute
+ * positions (same space as `at`), like the handle ends you drag in an editor. The path is always
+ * closed: the last node connects back to the first.
+ */
+function pathNode<P extends z.ZodType>(point: P) {
+  return z.strictObject({
+    at: point.describe('Anchor point.'),
+    in: point
+      .describe('Handle controlling the curve coming INTO this anchor. Omit for a corner.')
+      .optional(),
+    out: point
+      .describe('Handle controlling the curve LEAVING this anchor. Omit for a corner.')
+      .optional(),
+  });
+}
+const hasCurves = (nodes: { in?: unknown; out?: unknown }[]) =>
+  nodes.length >= 3 || nodes.some((n) => n.in !== undefined || n.out !== undefined);
+const pathNodesRule = {
+  message: 'a path with only corner points needs at least 3 nodes',
+  path: ['nodes'],
+};
+
+export const PathNode = pathNode(MPoint);
+
+const PathMask = z
+  .strictObject({
+    type: z.literal('path'),
+    nodes: z
+      .array(PathNode)
+      .min(2)
+      .describe(
+        'Pen-tool anchors in drawing order (either direction). Closed automatically. Use for precise cut-outs along edges.',
+      ),
+    ...maskBase,
+  })
+  .refine((m) => hasCurves(m.nodes), pathNodesRule);
+
 const BrushMask = z.strictObject({
   type: z.literal('brush'),
   strokes: z.array(BrushStroke).min(1),
@@ -242,6 +281,7 @@ export const MASK_SCHEMAS = {
   'linear-gradient': LinearGradientMask,
   radial: RadialMask,
   polygon: PolygonMask,
+  path: PathMask,
   brush: BrushMask,
   'luminance-range': LuminanceRangeMask,
   'color-range': ColorRangeMask,
@@ -252,6 +292,7 @@ export const MASK_SCHEMAS = {
 
 for (const [type, schema] of Object.entries(MASK_SCHEMAS)) named(schema, `${pascal(type)}Mask`);
 named(BrushStroke, 'BrushStroke');
+named(PathNode, 'PathNode');
 named(SegmentPoint, 'SegmentPoint');
 
 export type MaskType = keyof typeof MASK_SCHEMAS;
@@ -262,6 +303,7 @@ export const Mask = named(
     LinearGradientMask,
     RadialMask,
     PolygonMask,
+    PathMask,
     BrushMask,
     LuminanceRangeMask,
     ColorRangeMask,
@@ -281,6 +323,9 @@ const PolygonRegion = z.strictObject({
   type: z.literal('polygon'),
   points: z.array(NPoint).min(3),
 });
+const PathRegion = z
+  .strictObject({ type: z.literal('path'), nodes: z.array(pathNode(NPoint)).min(2) })
+  .refine((r) => hasCurves(r.nodes), pathNodesRule);
 const BrushRegion = z.strictObject({
   type: z.literal('brush'),
   strokes: z.array(BrushStroke).min(1),
@@ -289,9 +334,9 @@ const BrushRegion = z.strictObject({
 export const Region = z
   .union([
     Id.describe('Name of a mask defined in "masks".'),
-    z.discriminatedUnion('type', [BoxRegion, PolygonRegion, BrushRegion]),
+    z.discriminatedUnion('type', [BoxRegion, PolygonRegion, PathRegion, BrushRegion]),
   ])
-  .describe('Area to retouch: a mask name, or an inline box/polygon/brush shape.');
+  .describe('Area to retouch: a mask name, or an inline box/polygon/path/brush shape.');
 
 // ---------------------------------------------------------------------------
 // Steps
