@@ -111,7 +111,27 @@
         color: var(--text);
       }
       @media (max-width: 720px) {
+        header.nav .wrap {
+          flex-wrap: wrap;
+          height: auto;
+          row-gap: 6px;
+          padding-top: 10px;
+          padding-bottom: 8px;
+        }
+        header.nav img {
+          height: 26px;
+        }
         header.nav nav {
+          margin-left: 0;
+          width: 100%;
+          gap: 18px;
+          font-size: 13.5px;
+          overflow-x: auto;
+          white-space: nowrap;
+          scrollbar-width: none;
+          padding-bottom: 2px;
+        }
+        header.nav nav::-webkit-scrollbar {
           display: none;
         }
       }
@@ -272,6 +292,10 @@
       .card-head .name {
         font-family: var(--mono);
         color: var(--text);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .stage {
         position: relative;
@@ -280,39 +304,28 @@
         user-select: none;
         touch-action: pan-y;
       }
-      .stage svg.layer,
-      .stage .fx {
+      .stage.photo {
+        aspect-ratio: var(--ar, 2 / 3);
+        width: min(100%, calc(620px * var(--arn, 0.6667)));
+        margin: 0 auto;
+      }
+      .stage.photo.square {
+        --ar: 1;
+        --arn: 1;
+        width: 100%;
+      }
+      .stage img {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
+        object-fit: cover;
+        display: block;
       }
       .after {
         position: absolute;
         inset: 0;
         clip-path: inset(0 0 0 var(--split, 50%));
-      }
-      .after svg.layer {
-        transition: filter 0.35s ease;
-      }
-      .fx {
-        pointer-events: none;
-        transition: opacity 0.35s ease;
-      }
-      .fx.sky {
-        background: linear-gradient(to bottom, rgba(30, 40, 90, 0.32), rgba(30, 40, 90, 0) 50%);
-      }
-      .fx.grade {
-        background: linear-gradient(
-          to bottom,
-          rgba(255, 150, 60, 0.26),
-          rgba(255, 170, 90, 0.14) 55%,
-          rgba(0, 120, 135, 0.16) 66%,
-          rgba(0, 95, 115, 0.3)
-        );
-      }
-      .fx.vignette {
-        background: radial-gradient(ellipse at 50% 55%, transparent 52%, rgba(0, 0, 0, 0.6) 100%);
       }
       .divider {
         position: absolute;
@@ -736,10 +749,132 @@
       footer img {
         height: 26px;
       }
+
+      /* ------------------------------------------------------------ real edits */
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 16px;
+      }
+      .tab {
+        font: 600 14px var(--sans);
+        color: var(--muted);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 14px;
+        cursor: pointer;
+      }
+      .tab small {
+        font: 12px var(--mono);
+        color: var(--faint);
+        margin-left: 6px;
+      }
+      .tab[aria-selected='true'] {
+        color: var(--text);
+        border-color: color-mix(in srgb, var(--amber) 60%, var(--line));
+        background: var(--panel-2);
+      }
+      .card-head .count {
+        margin-left: auto;
+        font: 12px var(--mono);
+        color: var(--faint);
+        white-space: nowrap;
+        flex: none;
+      }
+      .ask {
+        margin: 0;
+        padding: 12px 14px;
+        font-size: 14px;
+        color: var(--muted);
+        border-bottom: 1px solid var(--line);
+      }
+      .timeline {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 14px 0;
+      }
+      .timeline input {
+        flex: 1;
+        accent-color: var(--amber);
+      }
+      .playbtn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--text);
+        cursor: pointer;
+        font-size: 13px;
+      }
+      .chip.layer[aria-pressed='true'] {
+        border-color: color-mix(in srgb, var(--teal) 60%, var(--line));
+      }
+      .chip.layer[aria-pressed='true'] .sw {
+        background: var(--teal);
+        border-color: var(--teal);
+      }
+      .chip.current {
+        outline: 2px solid var(--amber);
+        outline-offset: 1px;
+      }
+      .json .c {
+        color: var(--faint);
+      }
+      pre.json.mini {
+        border-top: 1px solid var(--line);
+        max-height: none;
+        font-size: 12.2px;
+      }
+
+      /* ------------------------------------------------------------ small screens */
+      .loop-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      @media (max-width: 640px) {
+        .wrap {
+          padding: 0 18px;
+        }
+        .loop-scroll svg {
+          min-width: 680px;
+        }
+        #chips {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scroll-snap-type: x proximity;
+          scrollbar-width: thin;
+        }
+        #chips .chip {
+          flex: none;
+          scroll-snap-align: start;
+        }
+        .card-head .dot {
+          display: none;
+        }
+        pre.json {
+          max-height: 380px;
+          font-size: 12px;
+          padding: 14px;
+        }
+        .term {
+          font-size: 12.5px;
+          padding: 14px 16px;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+        .tab {
+          flex: 1 1 100%;
+          text-align: left;
+        }
+      }
     </style>
   </head>
   <body>
-    <a class="skip" href="#play">Skip to the interactive demo</a>
+    <a class="skip" href="#play">Skip to the real edits</a>
 
     <header class="nav">
       <div class="wrap">
@@ -747,7 +882,7 @@
           ><img src="assets/logo-dark.svg" alt="openretouch" width="152" height="30"
         /></a>
         <nav aria-label="Sections">
-          <a href="#play">Edit file</a>
+          <a href="#play">Real edits</a>
           <a href="#loop">Agent loop</a>
           <a href="#pipeline">Pipeline</a>
           <a href="#errors">Errors</a>
@@ -759,7 +894,7 @@
     <main id="top">
       <div class="wrap hero">
         <div>
-          <span class="badge"><i></i> Open source · MIT · Phase 0.1: schema &amp; CLI</span>
+          <span class="badge"><i></i> Open source · MIT · Phase 1: render &amp; export</span>
           <h1>Remotion for <span class="grad">photo editing</span>.</h1>
           <p class="lede">
             Tell your coding agent how to edit your photos in plain language. It edits like a senior
@@ -797,35 +932,29 @@
           <p class="eyebrow">1 · The edit file</p>
           <h2>Every edit is data you can read, diff and re-render.</h2>
           <p class="sub">
-            An edit file is a source image plus named masks (gradients, radials, pen-tool paths with
-            Bézier handles for precise cut-outs, AI subjects), a cleanup stage and ordered steps.
-            Each step has a stable <code>id</code>, so “make the look weaker” is a one-field change.
-            Toggle the steps below and drag the divider to compare.
+            One real photo, two edits made with openretouch from one-sentence requests: a warm
+            summer cinematic grade, and the same street at night. Each is a JSON file: the source
+            photo, named masks, and ordered steps with stable <code>id</code>s. Click a step to see
+            the actual render after it, press play to watch the edit build up, and drag the divider
+            to compare with the original.
           </p>
+
+          <div class="tabs" role="tablist" aria-label="Example edits" id="tabs"></div>
 
           <div class="play">
             <div class="card">
               <div class="card-head">
                 <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                <span class="name">preview</span>
+                <span class="name" id="stage-name">render</span>
+                <span class="count" id="stage-count"></span>
               </div>
-              <div class="stage" id="stage">
-                <svg class="layer" viewBox="0 0 800 500" aria-hidden="true">
-                  <use href="#scene" />
-                  <g class="dust"><use href="#dust" /></g>
-                </svg>
-                <div class="after" id="after">
-                  <svg class="layer" id="after-svg" viewBox="0 0 800 500" aria-hidden="true">
-                    <use href="#scene" />
-                    <g class="dust" id="after-dust"><use href="#dust" /></g>
-                  </svg>
-                  <div class="fx sky" id="fx-sky"></div>
-                  <div class="fx grade" id="fx-grade"></div>
-                  <div class="fx vignette" id="fx-vignette"></div>
-                </div>
+              <p class="ask" id="ask"></p>
+              <div class="stage photo" id="stage">
+                <img id="before" alt="" />
+                <div class="after" id="after"><img id="after-img" alt="" /></div>
                 <div class="divider" aria-hidden="true"></div>
                 <span class="tag l">Original</span>
-                <span class="tag r">Edited</span>
+                <span class="tag r" id="tag-r">Edited</span>
                 <input
                   type="range"
                   id="split"
@@ -835,17 +964,41 @@
                   aria-label="Before and after divider position"
                 />
               </div>
-              <div class="controls" role="group" aria-label="Toggle edit steps" id="chips"></div>
+              <div class="timeline">
+                <button
+                  type="button"
+                  class="playbtn"
+                  id="playbtn"
+                  aria-label="Play the edit step by step"
+                >
+                  ▶
+                </button>
+                <input
+                  type="range"
+                  id="scrub"
+                  min="0"
+                  max="1"
+                  value="1"
+                  aria-label="Show the render after step"
+                />
+              </div>
+              <div
+                class="controls"
+                role="group"
+                aria-label="Show the render after a step"
+                id="chips"
+              ></div>
               <p class="note">
-                Illustration only: these are CSS approximations running in your browser. The real
-                renderer (Phase 1) works in linear-light Float32 with color management.
+                Real renders, not mock-ups: every image is the output after that step, a proxy made
+                with <code>openretouch render</code>. Masks are computed from the photo, so they
+                never move when tone changes.
               </p>
             </div>
 
             <div class="card">
               <div class="card-head">
                 <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                <span class="name">lake.json</span>
+                <span class="name" id="json-name">edit.json</span>
               </div>
               <pre class="json" id="json" aria-live="polite"></pre>
             </div>
@@ -853,6 +1006,7 @@
         </div>
       </section>
 
+      <!-- ===================================================== PEN TOOL -->
       <!-- ===================================================== LOOP -->
       <section id="loop" class="loop">
         <div class="wrap">
@@ -864,165 +1018,167 @@
             stop when it passes, at most five rounds.
           </p>
 
-          <svg viewBox="0 0 1000 250" role="img" aria-labelledby="loop-title loop-desc">
-            <title id="loop-title">The openretouch agent loop</title>
-            <desc id="loop-desc">
-              Analyze, plan, write, validate, render a proxy, inspect. If the checks fail, critique
-              and fix, then write again, up to five times. When they pass, export.
-            </desc>
-            <defs>
-              <marker
-                id="ah"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto-start-reverse"
+          <div class="loop-scroll">
+            <svg viewBox="0 0 1000 250" role="img" aria-labelledby="loop-title loop-desc">
+              <title id="loop-title">The openretouch agent loop</title>
+              <desc id="loop-desc">
+                Analyze, plan, write, validate, render a proxy, inspect. If the checks fail,
+                critique and fix, then write again, up to five times. When they pass, export.
+              </desc>
+              <defs>
+                <marker
+                  id="ah"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0L10 5L0 10z" fill="#6e7480" />
+                </marker>
+                <marker
+                  id="ah-a"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0L10 5L0 10z" fill="#ffb347" />
+                </marker>
+                <marker
+                  id="ah-g"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0L10 5L0 10z" fill="#7bd88f" />
+                </marker>
+              </defs>
+              <g
+                font-family="ui-sans-serif, system-ui, sans-serif"
+                font-size="15"
+                text-anchor="middle"
               >
-                <path d="M0 0L10 5L0 10z" fill="#6e7480" />
-              </marker>
-              <marker
-                id="ah-a"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto-start-reverse"
-              >
-                <path d="M0 0L10 5L0 10z" fill="#ffb347" />
-              </marker>
-              <marker
-                id="ah-g"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto-start-reverse"
-              >
-                <path d="M0 0L10 5L0 10z" fill="#7bd88f" />
-              </marker>
-            </defs>
-            <g
-              font-family="ui-sans-serif, system-ui, sans-serif"
-              font-size="15"
-              text-anchor="middle"
-            >
-              <!-- nodes -->
-              <g>
-                <rect
-                  x="10"
-                  y="90"
-                  width="130"
-                  height="54"
-                  rx="12"
-                  fill="#16181d"
-                  stroke="#2a2e36"
+                <!-- nodes -->
+                <g>
+                  <rect
+                    x="10"
+                    y="90"
+                    width="130"
+                    height="54"
+                    rx="12"
+                    fill="#16181d"
+                    stroke="#2a2e36"
+                  />
+                  <text x="75" y="122" fill="#ece9e3" font-weight="650">Analyze</text>
+                  <rect
+                    x="175"
+                    y="90"
+                    width="130"
+                    height="54"
+                    rx="12"
+                    fill="#16181d"
+                    stroke="#2a2e36"
+                  />
+                  <text x="240" y="122" fill="#ece9e3" font-weight="650">Plan</text>
+                  <rect
+                    x="340"
+                    y="90"
+                    width="130"
+                    height="54"
+                    rx="12"
+                    fill="#16181d"
+                    stroke="#ffb347"
+                  />
+                  <text x="405" y="122" fill="#ece9e3" font-weight="650">Write edit</text>
+                  <rect
+                    x="505"
+                    y="90"
+                    width="130"
+                    height="54"
+                    rx="12"
+                    fill="#16181d"
+                    stroke="#2a2e36"
+                  />
+                  <text x="570" y="122" fill="#ece9e3" font-weight="650">Validate</text>
+                  <rect
+                    x="670"
+                    y="90"
+                    width="130"
+                    height="54"
+                    rx="12"
+                    fill="#16181d"
+                    stroke="#2a2e36"
+                  />
+                  <text x="735" y="122" fill="#ece9e3" font-weight="650">Render proxy</text>
+                  <rect
+                    x="835"
+                    y="90"
+                    width="150"
+                    height="54"
+                    rx="12"
+                    fill="#16181d"
+                    stroke="#2bb3b1"
+                  />
+                  <text x="910" y="122" fill="#ece9e3" font-weight="650">Inspect + check</text>
+                </g>
+                <!-- forward arrows -->
+                <g stroke="#6e7480" stroke-width="2" fill="none" marker-end="url(#ah)">
+                  <path d="M142 117H171" />
+                  <path d="M307 117H336" />
+                  <path d="M472 117H501" />
+                  <path d="M637 117H666" />
+                  <path d="M802 117H831" />
+                </g>
+                <!-- fix loop -->
+                <path
+                  d="M910 88C910 20 405 20 405 86"
+                  stroke="#ffb347"
+                  stroke-width="2.2"
+                  fill="none"
+                  stroke-dasharray="7 6"
+                  marker-end="url(#ah-a)"
                 />
-                <text x="75" y="122" fill="#ece9e3" font-weight="650">Analyze</text>
                 <rect
-                  x="175"
-                  y="90"
-                  width="130"
-                  height="54"
-                  rx="12"
-                  fill="#16181d"
-                  stroke="#2a2e36"
-                />
-                <text x="240" y="122" fill="#ece9e3" font-weight="650">Plan</text>
-                <rect
-                  x="340"
-                  y="90"
-                  width="130"
-                  height="54"
-                  rx="12"
-                  fill="#16181d"
+                  x="560"
+                  y="12"
+                  width="250"
+                  height="30"
+                  rx="15"
+                  fill="#0f1013"
                   stroke="#ffb347"
                 />
-                <text x="405" y="122" fill="#ece9e3" font-weight="650">Write edit</text>
+                <text x="685" y="32" fill="#ffb347" font-size="14" font-weight="600">
+                  critique &amp; fix · up to 5×
+                </text>
+                <!-- export -->
+                <path
+                  d="M910 146V196"
+                  stroke="#7bd88f"
+                  stroke-width="2.2"
+                  fill="none"
+                  marker-end="url(#ah-g)"
+                />
                 <rect
-                  x="505"
-                  y="90"
+                  x="845"
+                  y="198"
                   width="130"
-                  height="54"
+                  height="44"
                   rx="12"
                   fill="#16181d"
-                  stroke="#2a2e36"
+                  stroke="#7bd88f"
                 />
-                <text x="570" y="122" fill="#ece9e3" font-weight="650">Validate</text>
-                <rect
-                  x="670"
-                  y="90"
-                  width="130"
-                  height="54"
-                  rx="12"
-                  fill="#16181d"
-                  stroke="#2a2e36"
-                />
-                <text x="735" y="122" fill="#ece9e3" font-weight="650">Render proxy</text>
-                <rect
-                  x="835"
-                  y="90"
-                  width="150"
-                  height="54"
-                  rx="12"
-                  fill="#16181d"
-                  stroke="#2bb3b1"
-                />
-                <text x="910" y="122" fill="#ece9e3" font-weight="650">Inspect + check</text>
+                <text x="910" y="225" fill="#7bd88f" font-weight="650">Export</text>
+                <text x="760" y="180" fill="#6e7480" font-size="13">passes the checklist</text>
               </g>
-              <!-- forward arrows -->
-              <g stroke="#6e7480" stroke-width="2" fill="none" marker-end="url(#ah)">
-                <path d="M142 117H171" />
-                <path d="M307 117H336" />
-                <path d="M472 117H501" />
-                <path d="M637 117H666" />
-                <path d="M802 117H831" />
-              </g>
-              <!-- fix loop -->
-              <path
-                d="M910 88C910 20 405 20 405 86"
-                stroke="#ffb347"
-                stroke-width="2.2"
-                fill="none"
-                stroke-dasharray="7 6"
-                marker-end="url(#ah-a)"
-              />
-              <rect
-                x="560"
-                y="12"
-                width="250"
-                height="30"
-                rx="15"
-                fill="#0f1013"
-                stroke="#ffb347"
-              />
-              <text x="685" y="32" fill="#ffb347" font-size="14" font-weight="600">
-                critique &amp; fix · up to 5×
-              </text>
-              <!-- export -->
-              <path
-                d="M910 146V196"
-                stroke="#7bd88f"
-                stroke-width="2.2"
-                fill="none"
-                marker-end="url(#ah-g)"
-              />
-              <rect
-                x="845"
-                y="198"
-                width="130"
-                height="44"
-                rx="12"
-                fill="#16181d"
-                stroke="#7bd88f"
-              />
-              <text x="910" y="225" fill="#7bd88f" font-weight="650">Export</text>
-              <text x="760" y="180" fill="#6e7480" font-size="13">passes the checklist</text>
-            </g>
-          </svg>
+            </svg>
+          </div>
 
           <div class="loop-steps">
             <div class="step">
@@ -1223,8 +1379,8 @@
           <p class="eyebrow">6 · Roadmap</p>
           <h2>Where it is today.</h2>
           <p class="sub">
-            The schema and CLI are done. Rendering comes next, tested on real photos before anything
-            else is built on it.
+            The schema, CLI and renderer are done: <code>render</code> and <code>export</code> work
+            today. Inspection, the agent's eyes, comes next.
           </p>
           <ol class="road">
             <li class="done">
@@ -1234,20 +1390,20 @@
                 <code>migrate</code>, CI</span
               >
             </li>
-            <li class="next">
-              <span class="ph">1a →</span><span class="t">Core pipeline</span
+            <li class="done">
+              <span class="ph">1a ✓</span><span class="t">Core pipeline</span
               ><span class="d"
                 >ICC decode → linear Rec.2020, tone, white balance, exports, proxies</span
               >
             </li>
-            <li>
-              <span class="ph">1b</span><span class="t">Core ops</span
+            <li class="done">
+              <span class="ph">1b ✓</span><span class="t">Core ops</span
               ><span class="d"
                 >HSL, color grade, LUT, clarity, texture, dehaze, blend modes, geometry</span
               >
             </li>
-            <li>
-              <span class="ph">2</span><span class="t">Inspect</span
+            <li class="next">
+              <span class="ph">2 →</span><span class="t">Inspect</span
               ><span class="d">Metrics, before/after, crops: the agent's eyes</span>
             </li>
             <li>
@@ -1278,10 +1434,11 @@
       <section id="start">
         <div class="wrap">
           <p class="eyebrow">7 · Try it</p>
-          <h2>Validate your first edit file.</h2>
+          <h2>Render your first edit file.</h2>
           <pre class="term"><span class="c"># clone the repo, then</span>
 <span class="p">$ </span>pnpm i
 <span class="p">$ </span>pnpm openretouch validate examples/basic.json
+<span class="p">$ </span>pnpm openretouch render examples/basic.json --proxy
 <span class="p">$ </span>pnpm openretouch validate examples/broken.json   <span class="c"># what an agent sees</span>
 <span class="p">$ </span>pnpm openretouch schema --list                   <span class="c"># every op and mask type</span></pre>
         </div>
@@ -1297,186 +1454,330 @@
       </div>
     </footer>
 
-    <!-- Scene used by the illustration (drawn once, used twice). -->
-    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#b8cde0" />
-          <stop offset="0.55" stop-color="#e6ddd0" />
-          <stop offset="1" stop-color="#f1d9b5" />
-        </linearGradient>
-        <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#8ea7b5" />
-          <stop offset="1" stop-color="#4f6672" />
-        </linearGradient>
-        <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#8a9aa8" />
-          <stop offset="1" stop-color="#a9b3ba" />
-        </linearGradient>
-        <linearGradient id="near" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#4b5a55" />
-          <stop offset="1" stop-color="#36413c" />
-        </linearGradient>
-        <g id="scene">
-          <rect width="800" height="320" fill="url(#sky)" />
-          <circle cx="560" cy="205" r="42" fill="#fbecc9" />
-          <path
-            d="M0 250L90 190L170 225L270 150L360 215L450 175L560 230L660 165L800 220V320H0Z"
-            fill="url(#far)"
-          />
-          <path
-            d="M0 290L120 230L230 280L330 240L460 290L580 250L700 285L800 255V320H0Z"
-            fill="url(#near)"
-          />
-          <rect y="320" width="800" height="180" fill="url(#water)" />
-          <ellipse cx="560" cy="345" rx="60" ry="5" fill="#f4e4c3" opacity="0.55" />
-          <ellipse cx="560" cy="362" rx="38" ry="3" fill="#f4e4c3" opacity="0.4" />
-          <path d="M0 320H800" stroke="#c9d3d8" stroke-opacity="0.35" />
-          <path d="M300 395h86l-10 14h-66z" fill="#2c2420" />
-          <path d="M342 395V352l26 40z" fill="#efe6d6" />
-          <path d="M340 395V358l-18 34z" fill="#d9cdb8" />
-        </g>
-        <g id="dust">
-          <circle cx="196" cy="118" r="7" fill="#5d5548" opacity="0.55" />
-          <circle cx="196" cy="118" r="11" fill="#5d5548" opacity="0.15" />
-        </g>
-      </defs>
-    </svg>
-
     <script>
-      // Illustration state: one entry per step in lake.json.
-      const STEPS = [
+      // Real edits: stage k is the render after the k-th step or layer (stage 0 = the original).
+      const EDITS = [
         {
-          id: 'dust',
-          list: 'retouch',
-          op: 'heal',
-          on: true,
-          json: '{ "id": "dust", "op": "heal", "region": { "type": "box", "box": [0.23, 0.21, 0.26, 0.26] } }',
+          key: 'porto-summer',
+          title: 'Warm summer cinematic',
+          file: 'porto-summer.json',
+          source: 'porto.webp',
+          prompt: '“Edit this like a cinematic, warm summer look.”',
+          w: 733,
+          h: 916,
+          masks: [
+            '"sky": { "type": "linear-gradient", "from": [0.5, 0.15], "to": [0.5, 0.45] }',
+            '"shade": { "type": "luminance-range", "range": [0, 0.3], "softness": 0.15 }',
+          ],
+          stages: [
+            {
+              id: 'original',
+              kind: 'original',
+              op: 'source',
+            },
+            {
+              id: 'warm-light',
+              kind: 'step',
+              op: 'white-balance',
+              json: '{ "id": "warm-light", "op": "white-balance", "temperature": 7, "tint": 2, "note": "late-afternoon sun: warm the whole scene" }',
+            },
+            {
+              id: 'tone',
+              kind: 'step',
+              op: 'highlights-shadows',
+              json: '{ "id": "tone", "op": "highlights-shadows", "highlights": -35, "shadows": 25, "note": "hold the white walls and clouds, open the shaded facades" }',
+            },
+            {
+              id: 'film-curve',
+              kind: 'step',
+              op: 'curves',
+              json: '{ "id": "film-curve", "op": "curves", "rgb": [[0, 0.05], [0.22, 0.2], [0.7, 0.76], [1, 0.95]], "blend": "luminosity", "note": "gentle S-curve, lifted blacks and rolled-off whites for a print look" }',
+            },
+            {
+              id: 'sky-depth',
+              kind: 'step',
+              op: 'exposure',
+              json: '{ "id": "sky-depth", "op": "exposure", "ev": -0.3, "mask": "sky", "note": "deepen the upper sky so the clouds read" }',
+            },
+            {
+              id: 'summer-grade',
+              kind: 'step',
+              op: 'color-grade',
+              json: '{ "id": "summer-grade", "op": "color-grade", "shadows": { "hue": 195, "saturation": 16 }, "midtones": { "hue": 35, "saturation": 8 }, "highlights": { "hue": 40, "saturation": 12 }, "blending": 60, "balance": 0, "note": "teal-cool shadows, golden mids and highlights" }',
+            },
+            {
+              id: 'palette',
+              kind: 'step',
+              op: 'hsl',
+              json: '{ "id": "palette", "op": "hsl", "ranges": { "red": { "hue": 6, "saturation": -5 }, "orange": { "saturation": 12, "luminance": 4 }, "yellow": { "hue": -6, "saturation": 8 }, "green": { "hue": 18, "saturation": -20, "luminance": -6 }, "blue": { "hue": -6, "saturation": 6 }, "aqua": { "saturation": 8 } }, "note": "terracotta and ochre glow; greens toward olive; sky softer and slightly teal" }',
+            },
+            {
+              id: 'shade-warm',
+              kind: 'step',
+              op: 'color-grade',
+              json: '{ "id": "shade-warm", "op": "color-grade", "global": { "hue": 30, "saturation": 10 }, "mask": "shade", "opacity": 0.45, "note": "bounce light: keep the shadows from going cold and grey" }',
+            },
+            {
+              id: 'vibrance',
+              kind: 'step',
+              op: 'vibrance',
+              json: '{ "id": "vibrance", "op": "vibrance", "vibrance": 10 }',
+            },
+            {
+              id: 'clarity',
+              kind: 'step',
+              op: 'clarity',
+              json: '{ "id": "clarity", "op": "clarity", "amount": -6, "note": "a touch of softness" }',
+            },
+            {
+              id: 'vignette',
+              kind: 'step',
+              op: 'vignette',
+              json: '{ "id": "vignette", "op": "vignette", "amount": -14, "feather": 0.75 }',
+            },
+            {
+              id: 'grain',
+              kind: 'step',
+              op: 'grain',
+              json: '{ "id": "grain", "op": "grain", "amount": 14, "size": 25, "seed": 11 }',
+            },
+          ],
+          exports: ['{ "format": "jpg", "quality": 92, "sharpen": "screen" }'],
         },
         {
-          id: 'wb',
-          list: 'steps',
-          op: 'white-balance',
-          on: true,
-          json: '{ "id": "wb", "op": "white-balance", "temperature": 12, "note": "golden hour" }',
-        },
-        {
-          id: 'lift',
-          list: 'steps',
-          op: 'exposure',
-          on: true,
-          json: '{ "id": "lift", "op": "exposure", "ev": 0.25 }',
-        },
-        {
-          id: 'curve',
-          list: 'steps',
-          op: 'curves',
-          on: true,
-          json: '{ "id": "curve", "op": "curves", "rgb": [[0, 0.03], [0.25, 0.21], [0.75, 0.8], [1, 0.98]], "blend": "luminosity" }',
-        },
-        {
-          id: 'sky',
-          list: 'steps',
-          op: 'exposure',
-          on: true,
-          json: '{ "id": "sky", "op": "exposure", "ev": -0.5, "mask": "sky" }',
-        },
-        {
-          id: 'grade',
-          list: 'steps',
-          op: 'color-grade',
-          on: true,
-          json: '{ "id": "grade", "op": "color-grade", "shadows": { "hue": 190, "saturation": 18 }, "highlights": { "hue": 38, "saturation": 16 } }',
-        },
-        {
-          id: 'vignette',
-          list: 'steps',
-          op: 'vignette',
-          on: true,
-          json: '{ "id": "vignette", "op": "vignette", "amount": -25 }',
+          key: 'porto-night',
+          title: 'Same street at night',
+          file: 'porto-night.json',
+          source: 'porto.webp',
+          prompt: '“…and if possible, the same photo at night.”',
+          w: 733,
+          h: 916,
+          masks: [
+            '"sky": { "type": "polygon", "points": [ /* 15 points along the roofline */ ], "refine": { "feather": 0.012 } }',
+            '"bright": { "type": "luminance-range", "range": [0.84, 1], "softness": 0.06 }',
+            '"windows": { "type": "combine", "op": "subtract", "masks": ["bright", "sky"], "refine": { "feather": 0.002 } }',
+            '"glow": { "type": "combine", "op": "subtract", "masks": ["bright", "sky"], "refine": { "expand": 0.002, "feather": 0.008 } }',
+          ],
+          stages: [
+            {
+              id: 'original',
+              kind: 'original',
+              op: 'source',
+            },
+            {
+              id: 'night-exposure',
+              kind: 'step',
+              op: 'exposure',
+              json: '{ "id": "night-exposure", "op": "exposure", "ev": -2.6, "note": "afternoon sun down to blue hour" }',
+            },
+            {
+              id: 'sky-deep',
+              kind: 'step',
+              op: 'exposure',
+              json: '{ "id": "sky-deep", "op": "exposure", "ev": -1.0, "mask": "sky", "note": "the sky and clouds go darker than the street (roofline traced as a polygon)" }',
+            },
+            {
+              id: 'moon-wb',
+              kind: 'step',
+              op: 'white-balance',
+              json: '{ "id": "moon-wb", "op": "white-balance", "temperature": -55, "tint": -6, "note": "night light reads blue" }',
+            },
+            {
+              id: 'night-color',
+              kind: 'step',
+              op: 'vibrance',
+              json: '{ "id": "night-color", "op": "vibrance", "saturation": -45, "note": "eyes see little color at night" }',
+            },
+            {
+              id: 'blue-grade',
+              kind: 'step',
+              op: 'color-grade',
+              json: '{ "id": "blue-grade", "op": "color-grade", "shadows": { "hue": 222, "saturation": 55 }, "midtones": { "hue": 215, "saturation": 30 }, "highlights": { "hue": 200, "saturation": 12 }, "blending": 60, "note": "navy shadows, cool moonlit clouds" }',
+            },
+            {
+              id: 'window-warm',
+              kind: 'step',
+              op: 'fill',
+              json: '{ "id": "window-warm", "op": "fill", "color": "#ffa64d", "blend": "multiply", "mask": "windows", "note": "tungsten amber: multiply tints even the near-white curtains" }',
+            },
+            {
+              id: 'window-light',
+              kind: 'step',
+              op: 'exposure',
+              json: '{ "id": "window-light", "op": "exposure", "ev": 1.6, "mask": "windows", "note": "bright windows and curtains become lit rooms" }',
+            },
+            {
+              id: 'spill',
+              kind: 'step',
+              op: 'color-grade',
+              json: '{ "id": "spill", "op": "color-grade", "global": { "hue": 35, "saturation": 45 }, "mask": "glow", "opacity": 0.4, "note": "warm light spilling onto the walls around each window" }',
+            },
+            {
+              id: 'spill-lift',
+              kind: 'step',
+              op: 'exposure',
+              json: '{ "id": "spill-lift", "op": "exposure", "ev": 0.35, "mask": "glow", "opacity": 0.5 }',
+            },
+            {
+              id: 'contrast',
+              kind: 'step',
+              op: 'curves',
+              json: '{ "id": "contrast", "op": "curves", "rgb": [[0, 0.02], [0.25, 0.2], [0.75, 0.8], [1, 1]], "blend": "luminosity" }',
+            },
+            {
+              id: 'vignette',
+              kind: 'step',
+              op: 'vignette',
+              json: '{ "id": "vignette", "op": "vignette", "amount": -30, "feather": 0.65 }',
+            },
+            {
+              id: 'grain',
+              kind: 'step',
+              op: 'grain',
+              json: '{ "id": "grain", "op": "grain", "amount": 16, "size": 25, "seed": 5 }',
+            },
+          ],
+          exports: ['{ "format": "jpg", "quality": 92 }'],
         },
       ];
 
       const $ = (id) => document.getElementById(id);
-      const on = (id) => STEPS.find((s) => s.id === id).on;
+      let edit = EDITS[0];
+      let cur = 0;
+      let timer = null;
+      const src = (key, k) => `assets/photos/${key}/${String(k).padStart(2, '0')}.webp`;
 
       function highlight(line) {
         const esc = line.replace(/&/g, '&amp;').replace(/</g, '&lt;');
         return esc
+          .replace(/(\/\*[^*]*\*\/)/g, '<span class="c">$1</span>')
           .replace(/("(?:[^"\\]|\\.)*")(\s*:)/g, '<span class="k">$1</span>$2')
           .replace(/:\s*("(?:[^"\\]|\\.)*")/g, ': <span class="s">$1</span>')
           .replace(/([\[,]\s*)("(?:[^"\\]|\\.)*")/g, '$1<span class="s">$2</span>')
           .replace(/\b(true|false)\b/g, '<span class="b">$1</span>')
-          .replace(/(?<![\w"#.-])(-?\d+(?:\.\d+)?)(?![\w"])/g, '<span class="n">$1</span>');
+          .replace(/(?<![\w"#.\-/])(-?\d+(?:\.\d+)?)(?![\w"])/g, '<span class="n">$1</span>');
       }
 
       function renderJson() {
-        const item = (s) => {
-          const text = s.on ? s.json : s.json.replace(/ }$/, ', "enabled": false }');
-          return `    <span class="${s.on ? '' : 'off'}">${highlight(text)}</span>`;
+        const item = (s, k) => {
+          const cls = k > cur ? 'off' : k === cur ? 'hl' : '';
+          return `    <span class="${cls}" id="j-${k}">${highlight(s.json)}</span>`;
         };
-        const list = (name) =>
-          STEPS.filter((s) => s.list === name)
-            .map(item)
+        const list = (kind) =>
+          edit.stages
+            .map((s, k) => [s, k])
+            .filter(([s]) => s.kind === kind)
+            .map(([s, k]) => item(s, k))
             .join(',\n');
         const lines = [
           '{',
           highlight('  "version": 1,'),
-          highlight('  "source": "photos/lake.jpg",'),
+          highlight(`  "source": "${edit.source}",`),
           highlight('  "masks": {'),
-          highlight(
-            '    "sky": { "type": "linear-gradient", "from": [0.5, -0.1], "to": [0.5, 0.5] }',
-          ),
+          edit.masks.map((m) => '    ' + highlight(m)).join(',\n'),
           '  },',
-          highlight('  "retouch": ['),
-          list('retouch'),
-          '  ],',
           highlight('  "steps": ['),
-          list('steps'),
-          '  ],',
-          highlight('  "exports": ['),
-          highlight('    { "format": "psd", "layered": true, "bitDepth": 16 },'),
-          highlight('    { "format": "jpg", "preset": "instagram-4x5", "sharpen": "screen" }'),
-          '  ]',
-          '}',
+          list('step'),
+          '  ]' +
+            (edit.stages.some((s) => s.kind === 'layer') ? ',' : edit.exports.length ? ',' : ''),
         ];
+        if (edit.stages.some((s) => s.kind === 'layer'))
+          lines.push(
+            highlight('  "layers": ['),
+            list('layer'),
+            '  ]' + (edit.exports.length ? ',' : ''),
+          );
+        if (edit.exports.length)
+          lines.push(
+            highlight('  "exports": ['),
+            edit.exports.map((x) => '    ' + highlight(x)).join(',\n'),
+            '  ]',
+          );
+        lines.push('}');
         $('json').innerHTML = lines.join('\n');
+        const el = $(`j-${cur}`);
+        if (el) {
+          const box = $('json');
+          box.scrollTop +=
+            el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
+        }
       }
 
-      function renderPreview() {
-        const warm = on('wb');
-        const filters = [
-          on('lift') ? 'brightness(1.1)' : '',
-          on('curve') ? 'contrast(1.18)' : '',
-          warm ? 'sepia(0.22) saturate(1.35) hue-rotate(-8deg)' : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
-        $('after-svg').style.filter = filters || 'none';
-        $('after-dust').style.display = on('dust') ? 'none' : '';
-        $('fx-sky').style.opacity = on('sky') ? 1 : 0;
-        $('fx-grade').style.opacity = on('grade') ? 1 : 0;
-        $('fx-vignette').style.opacity = on('vignette') ? 1 : 0;
+      function show(k) {
+        cur = k;
+        $('after-img').src = src(edit.key, k);
+        const s = edit.stages[k];
+        $('tag-r').textContent = k === 0 ? 'Original' : `After ${s.id}`;
+        $('stage-count').textContent = `${k} / ${edit.stages.length - 1}`;
+        $('scrub').value = String(k);
+        for (const b of $('chips').children) {
+          const i = Number(b.dataset.k);
+          b.setAttribute('aria-pressed', String(i <= k));
+          b.classList.toggle('current', i === k);
+        }
+        renderJson();
       }
 
-      function renderChips() {
+      function select(key) {
+        stop();
+        edit = EDITS.find((e) => e.key === key);
+        for (const t of $('tabs').children)
+          t.setAttribute('aria-selected', String(t.dataset.key === key));
+        const stage = $('stage');
+        stage.style.setProperty('--ar', `${edit.w} / ${edit.h}`);
+        stage.style.setProperty('--arn', String(edit.w / edit.h));
+        $('before').src = src(edit.key, 0);
+        $('before').alt = `${edit.title}: the original photo`;
+        $('after-img').alt = `${edit.title}: the render after the selected step`;
+        $('stage-name').textContent = `${edit.source} → ${edit.file}`;
+        $('json-name').textContent = edit.file;
+        $('ask').textContent = edit.prompt;
+        $('scrub').max = String(edit.stages.length - 1);
         const wrap = $('chips');
         wrap.innerHTML = '';
-        for (const s of STEPS) {
+        edit.stages.forEach((s, k) => {
+          if (k === 0) return;
           const b = document.createElement('button');
           b.type = 'button';
-          b.className = `chip${s.list === 'retouch' ? ' retouch' : ''}`;
-          b.setAttribute('aria-pressed', String(s.on));
+          b.dataset.k = String(k);
+          b.className = `chip${s.kind === 'layer' ? ' layer' : ''}`;
           b.innerHTML = `<span class="sw" aria-hidden="true"></span>${s.id} <span class="op">${s.op}</span>`;
-          b.title = `${s.list === 'retouch' ? 'retouch' : 'step'} "${s.id}" (${s.op})`;
-          b.addEventListener('click', () => {
-            s.on = !s.on;
-            b.setAttribute('aria-pressed', String(s.on));
-            renderJson();
-            renderPreview();
-          });
+          b.title = `Show the render after ${s.kind} "${s.id}" (${s.op})`;
+          b.addEventListener('click', () => (stop(), show(k)));
           wrap.appendChild(b);
-        }
+        });
+        // Warm the cache so stepping through is instant.
+        edit.stages.forEach((_, k) => (new Image().src = src(edit.key, k)));
+        show(edit.stages.length - 1);
+      }
+
+      function stop() {
+        if (timer) clearInterval(timer);
+        timer = null;
+        $('playbtn').textContent = '▶';
+      }
+      $('playbtn').addEventListener('click', () => {
+        if (timer) return stop();
+        $('playbtn').textContent = '❚❚';
+        let k = cur >= edit.stages.length - 1 ? 0 : cur;
+        show(k);
+        timer = setInterval(() => {
+          k += 1;
+          if (k >= edit.stages.length) return stop();
+          show(k);
+        }, 900);
+      });
+      $('scrub').addEventListener('input', (e) => (stop(), show(Number(e.target.value))));
+
+      for (const e of EDITS) {
+        const t = document.createElement('button');
+        t.type = 'button';
+        t.className = 'tab';
+        t.setAttribute('role', 'tab');
+        t.dataset.key = e.key;
+        t.innerHTML = `${e.title}<small>${e.file}</small>`;
+        t.addEventListener('click', () => select(e.key));
+        $('tabs').appendChild(t);
       }
 
       $('split').addEventListener('input', (e) => {
@@ -1498,9 +1799,7 @@
 }`;
       $('broken').innerHTML = BROKEN.split('\n').map(highlight).join('\n');
 
-      renderChips();
-      renderJson();
-      renderPreview();
+      select(EDITS[0].key);
     </script>
   </body>
 </html>
