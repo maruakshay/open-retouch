@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "source": "images/missing.jpg",
+  "masks": {
+    "subject": {
+      "type": "ai-subjct"
+    },
+    "sky": {
+      "type": "linear-gradient",
+      "from": [0.5, 0],
+      "to": [0.5, 0.4],
+      "feathr": 0.1
+    }
+  },
+  "steps": [
+    {
+      "id": "lift",
+      "op": "exposre",
+      "ev": 0.3
+    },
+    {
+      "id": "lift",
+      "op": "exposure",
+      "ev": 9,
+      "mask": "skyy"
+    },
+    {
+      "id": "curve",
+      "op": "curves",
+      "rgb": [
+        [0, 0],
+        [0.6, 0.5],
+        [0.5, 0.6],
+        [1, 1]
+      ]
+    },
+    {
+      "id": "Look",
+      "op": "lut",
+      "file": "luts/warm-film.png"
+    },
+    {
+      "id": "remove-bin",
+      "op": "inpaint",
+      "region": {
+        "type": "box",
+        "box": [0.1, 0.1, 0.2, 0.2]
+      }
+    }
+  ],
+  "exports": [
+    {
+      "format": "png",
+      "quality": 90
+    }
+  ]
+}

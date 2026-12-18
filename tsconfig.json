@@ -1,0 +1,10 @@
+{
+  // Whole-repo typecheck (no emit). Resolves workspace packages to their TypeScript
+  // sources through the "source" export condition, so no build is needed first.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "customConditions": ["source"]
+  },
+  "include": ["packages/*/src", "packages/*/test", "vitest.config.ts"]
+}

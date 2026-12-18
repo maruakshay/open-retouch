@@ -1,0 +1,7 @@
+dist
+coverage
+pnpm-lock.yaml
+demo-output
+test-images
+packages/schema/edit.v1.schema.json
+*.cube

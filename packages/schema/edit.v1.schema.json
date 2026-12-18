@@ -1,0 +1,2443 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openretouch.dev/schema/edit.v1.json",
+  "title": "openretouch edit file v1",
+  "description": "Declarative, non-destructive photo edit. Coordinates are normalized 0–1 relative to the source image; lengths are fractions of its long edge. Use `openretouch validate` for errors: this schema cannot express cross-field rules.",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "edit",
+          "description": "An edit of one source image (default)."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source image path, relative to this file. Never modified."
+        },
+        "sourceHash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "Optional hash of the source; validation warns if the file changed."
+        },
+        "$schema": {
+          "type": "string",
+          "description": "Optional JSON Schema URL/path for editor autocompletion."
+        },
+        "version": {
+          "type": "number",
+          "const": 1,
+          "description": "Edit-file schema version."
+        },
+        "extends": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path to a look (or edit) file to inherit masks, steps, geometry and exports from."
+        },
+        "meta": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "additionalProperties": false
+        },
+        "masks": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Mask"
+          },
+          "description": "Named masks referenced by steps."
+        },
+        "retouch": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RetouchStep"
+          },
+          "description": "Cleanup (heal, clone, object removal, generative fill), applied in order to the SOURCE image before any steps. Tone/color changes never re-run it."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "Ordered adjustments: global tone → color → local → finishing."
+        },
+        "geometry": {
+          "$ref": "#/$defs/Geometry"
+        },
+        "exports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Export"
+          }
+        }
+      },
+      "required": [
+        "source",
+        "version"
+      ],
+      "additionalProperties": false,
+      "description": "openretouch edit file"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "look",
+          "description": "A reusable look without a source image, for \"extends\" and batch."
+        },
+        "$schema": {
+          "type": "string",
+          "description": "Optional JSON Schema URL/path for editor autocompletion."
+        },
+        "version": {
+          "type": "number",
+          "const": 1,
+          "description": "Edit-file schema version."
+        },
+        "extends": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path to a look (or edit) file to inherit masks, steps, geometry and exports from."
+        },
+        "meta": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "additionalProperties": false
+        },
+        "masks": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Mask"
+          },
+          "description": "Named masks referenced by steps."
+        },
+        "retouch": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RetouchStep"
+          },
+          "description": "Cleanup (heal, clone, object removal, generative fill), applied in order to the SOURCE image before any steps. Tone/color changes never re-run it."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "Ordered adjustments: global tone → color → local → finishing."
+        },
+        "geometry": {
+          "$ref": "#/$defs/Geometry"
+        },
+        "exports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Export"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "version"
+      ],
+      "additionalProperties": false,
+      "description": "openretouch look file"
+    }
+  ],
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "Mask": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/LinearGradientMask"
+        },
+        {
+          "$ref": "#/$defs/RadialMask"
+        },
+        {
+          "$ref": "#/$defs/PolygonMask"
+        },
+        {
+          "$ref": "#/$defs/BrushMask"
+        },
+        {
+          "$ref": "#/$defs/LuminanceRangeMask"
+        },
+        {
+          "$ref": "#/$defs/ColorRangeMask"
+        },
+        {
+          "$ref": "#/$defs/AiSubjectMask"
+        },
+        {
+          "$ref": "#/$defs/AiSegmentMask"
+        },
+        {
+          "$ref": "#/$defs/CombineMask"
+        }
+      ]
+    },
+    "LinearGradientMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "linear-gradient"
+        },
+        "from": {
+          "description": "Point where the mask is fully on (1). May be outside the frame.",
+          "$ref": "#/$defs/MPoint"
+        },
+        "to": {
+          "description": "Point where the mask is fully off (0). May be outside the frame.",
+          "$ref": "#/$defs/MPoint"
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "MPoint": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 2
+        },
+        {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 2
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Mask point [x, y], normalized to the source image. May lie outside the frame (−1…2), e.g. a gradient that starts above the image."
+    },
+    "MaskInvert": {
+      "type": "boolean",
+      "description": "Invert the mask after refine."
+    },
+    "MaskDensity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Maximum mask strength, 0–1 (default 1)."
+    },
+    "MaskRefine": {
+      "type": "object",
+      "properties": {
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "description": "Gaussian feather radius. Fraction of the source image's long edge."
+        },
+        "expand": {
+          "type": "number",
+          "minimum": -0.25,
+          "maximum": 0.25,
+          "description": "Grow (+) or shrink (−) the mask edge. Fraction of the long edge."
+        },
+        "smooth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Edge-aware smoothing: snaps soft edges to image detail (0–1)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Post-processing applied to the mask after it is computed."
+    },
+    "RadialMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "radial"
+        },
+        "center": {
+          "description": "Ellipse center. May be outside the frame (off-canvas light).",
+          "$ref": "#/$defs/MPoint"
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "description": "Radius as a fraction of the long edge."
+        },
+        "aspect": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 20,
+          "description": "Width/height ratio of the ellipse (default 1 = circle in pixels)."
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "description": "Ellipse rotation in degrees."
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Soft falloff as a fraction of the radius (default 0.5)."
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "center",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "PolygonMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "polygon"
+        },
+        "points": {
+          "minItems": 3,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MPoint"
+          },
+          "description": "Closed polygon vertices."
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "points"
+      ],
+      "additionalProperties": false
+    },
+    "BrushMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "brush"
+        },
+        "strokes": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BrushStroke"
+          }
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "strokes"
+      ],
+      "additionalProperties": false
+    },
+    "BrushStroke": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MPoint"
+          },
+          "description": "Stroke path in normalized coordinates."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "Brush diameter. Fraction of the long edge."
+        },
+        "hardness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "0 = very soft edge, 1 = hard edge (default 0.5)."
+        },
+        "erase": {
+          "type": "boolean",
+          "description": "Subtract this stroke instead of adding it."
+        }
+      },
+      "required": [
+        "points",
+        "size"
+      ],
+      "additionalProperties": false
+    },
+    "LuminanceRangeMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "luminance-range"
+        },
+        "range": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "[low, high] perceptual luminance (0 = black, 1 = white)."
+        },
+        "softness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Width of the soft falloff outside the range (default 0.1)."
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "ColorRangeMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "color-range"
+        },
+        "color": {
+          "description": "Target color (sRGB hex), e.g. sampled from the proxy image.",
+          "$ref": "#/$defs/HexColor"
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Max ΔE2000 distance fully selected (default 15)."
+        },
+        "softness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Falloff beyond the tolerance (default 0.5)."
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "color"
+      ],
+      "additionalProperties": false
+    },
+    "HexColor": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "AiSubjectMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "ai-subject"
+        },
+        "provider": {
+          "$ref": "#/$defs/Provider"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional model id from `openretouch models list`."
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "Provider": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional provider hint, e.g. \"local\" or \"fal\". The result never depends on it being honored."
+    },
+    "AiSegmentMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "ai-segment"
+        },
+        "prompt": {
+          "type": "object",
+          "properties": {
+            "box": {
+              "description": "Bounding box around the object to segment.",
+              "$ref": "#/$defs/NBox"
+            },
+            "points": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SegmentPoint"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "provider": {
+          "$ref": "#/$defs/Provider"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "prompt"
+      ],
+      "additionalProperties": false
+    },
+    "NBox": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      ],
+      "items": false,
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Normalized [x0, y0, x1, y1] in 0–1 with x0 < x1 and y0 < y1."
+    },
+    "SegmentPoint": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/NPoint"
+        },
+        "label": {
+          "type": "string",
+          "enum": [
+            "include",
+            "exclude"
+          ]
+        }
+      },
+      "required": [
+        "at",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "NPoint": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Normalized [x, y] in 0–1, origin top-left, relative to the source image."
+    },
+    "CombineMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "combine"
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "add",
+            "subtract",
+            "intersect"
+          ],
+          "description": "add = union (max), subtract = first minus the rest, intersect = min."
+        },
+        "masks": {
+          "minItems": 2,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "Names of other masks in this file, combined in order."
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "op",
+        "masks"
+      ],
+      "additionalProperties": false
+    },
+    "RetouchStep": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/HealRetouch"
+        },
+        {
+          "$ref": "#/$defs/CloneRetouch"
+        },
+        {
+          "$ref": "#/$defs/InpaintRetouch"
+        },
+        {
+          "$ref": "#/$defs/GenerativeFillRetouch"
+        }
+      ]
+    },
+    "HealRetouch": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "heal"
+        },
+        "region": {
+          "description": "Blemish/dust area; the source texture is found automatically.",
+          "$ref": "#/$defs/Region"
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "region",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "Region": {
+      "anyOf": [
+        {
+          "description": "Name of a mask defined in \"masks\".",
+          "$ref": "#/$defs/Id"
+        },
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "box"
+                },
+                "box": {
+                  "$ref": "#/$defs/NBox"
+                }
+              },
+              "required": [
+                "type",
+                "box"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "polygon"
+                },
+                "points": {
+                  "minItems": 3,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/NPoint"
+                  }
+                }
+              },
+              "required": [
+                "type",
+                "points"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "brush"
+                },
+                "strokes": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/BrushStroke"
+                  }
+                }
+              },
+              "required": [
+                "type",
+                "strokes"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      ],
+      "description": "Area to retouch: a mask name, or an inline box/polygon/brush shape."
+    },
+    "StepId": {
+      "description": "Stable, unique id. Agents target steps by id (\"make step look weaker\").",
+      "$ref": "#/$defs/Id"
+    },
+    "StepOpacity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Blend strength of this step, 0–1 (default 1)."
+    },
+    "StepEnabled": {
+      "type": "boolean",
+      "description": "Set false to skip the step without deleting it."
+    },
+    "StepNote": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Why this step exists, in senior-editor terms. Ignored by the renderer."
+    },
+    "CloneRetouch": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "clone"
+        },
+        "region": {
+          "$ref": "#/$defs/Region"
+        },
+        "offset": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Normalized [dx, dy] from the region to the clone source."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "region",
+        "offset",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "InpaintRetouch": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "inpaint"
+        },
+        "region": {
+          "description": "Area to remove and fill from surrounding content.",
+          "$ref": "#/$defs/Region"
+        },
+        "provider": {
+          "$ref": "#/$defs/Provider"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seed": {
+          "$ref": "#/$defs/Seed"
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "region",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "Seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "description": "Random seed for reproducibility."
+    },
+    "GenerativeFillRetouch": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "generative-fill"
+        },
+        "region": {
+          "$ref": "#/$defs/Region"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "What to generate inside the region."
+        },
+        "negativePrompt": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "provider": {
+          "$ref": "#/$defs/Provider"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seed": {
+          "$ref": "#/$defs/Seed"
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "region",
+        "prompt",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "Step": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ExposureStep"
+        },
+        {
+          "$ref": "#/$defs/ContrastStep"
+        },
+        {
+          "$ref": "#/$defs/HighlightsShadowsStep"
+        },
+        {
+          "$ref": "#/$defs/WhitesBlacksStep"
+        },
+        {
+          "$ref": "#/$defs/LevelsStep"
+        },
+        {
+          "$ref": "#/$defs/CurvesStep"
+        },
+        {
+          "$ref": "#/$defs/WhiteBalanceStep"
+        },
+        {
+          "$ref": "#/$defs/HslStep"
+        },
+        {
+          "$ref": "#/$defs/VibranceStep"
+        },
+        {
+          "$ref": "#/$defs/LutStep"
+        },
+        {
+          "$ref": "#/$defs/VignetteStep"
+        },
+        {
+          "$ref": "#/$defs/ClarityStep"
+        },
+        {
+          "$ref": "#/$defs/TextureStep"
+        },
+        {
+          "$ref": "#/$defs/DehazeStep"
+        },
+        {
+          "$ref": "#/$defs/ColorGradeStep"
+        },
+        {
+          "$ref": "#/$defs/SharpenStep"
+        },
+        {
+          "$ref": "#/$defs/NoiseReductionStep"
+        },
+        {
+          "$ref": "#/$defs/GrainStep"
+        },
+        {
+          "$ref": "#/$defs/FillStep"
+        }
+      ]
+    },
+    "ExposureStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "exposure"
+        },
+        "ev": {
+          "type": "number",
+          "minimum": -5,
+          "maximum": 5,
+          "description": "Exposure change in stops (linear light)."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "ev",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "StepMask": {
+      "description": "Name of a mask in \"masks\". Omit to apply to the whole image.",
+      "$ref": "#/$defs/Id"
+    },
+    "StepBlend": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "luminosity",
+        "color",
+        "multiply",
+        "screen",
+        "overlay",
+        "soft-light"
+      ],
+      "description": "How the step result blends with its input (default normal). \"luminosity\" changes tone without shifting hue/saturation; \"color\" changes color without changing tone. Maps to PSD layer blend modes."
+    },
+    "ContrastStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "contrast"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Global contrast around middle gray."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "amount",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "HighlightsShadowsStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "highlights-shadows"
+        },
+        "highlights": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Negative recovers bright areas."
+        },
+        "shadows": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Positive opens dark areas."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "WhitesBlacksStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "whites-blacks"
+        },
+        "whites": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Sets the white clipping point."
+        },
+        "blacks": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Sets the black clipping point."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "LevelsStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "levels"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "rgb",
+            "r",
+            "g",
+            "b"
+          ],
+          "description": "Channel to adjust (default rgb)."
+        },
+        "inputBlack": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "inputWhite": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gamma": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10,
+          "description": "Midtone gamma (default 1)."
+        },
+        "outputBlack": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "outputWhite": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "CurvesStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "curves"
+        },
+        "rgb": {
+          "minItems": 2,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NPoint"
+          },
+          "description": "Master curve, applied to all channels (perceptual encoding)."
+        },
+        "r": {
+          "minItems": 2,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NPoint"
+          },
+          "description": "Control points [input, output] in 0–1, inputs strictly increasing."
+        },
+        "g": {
+          "minItems": 2,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NPoint"
+          },
+          "description": "Control points [input, output] in 0–1, inputs strictly increasing."
+        },
+        "b": {
+          "minItems": 2,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NPoint"
+          },
+          "description": "Control points [input, output] in 0–1, inputs strictly increasing."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "WhiteBalanceStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "white-balance"
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Positive = warmer (toward yellow), negative = cooler (toward blue)."
+        },
+        "tint": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Positive = magenta, negative = green."
+        },
+        "neutral": {
+          "description": "Optional region that should be neutral gray (eyedropper). Applied first; temperature/tint then fine-tune.",
+          "$ref": "#/$defs/NBox"
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "HslStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "hsl"
+        },
+        "ranges": {
+          "type": "object",
+          "properties": {
+            "red": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Hue shift."
+                },
+                "saturation": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Saturation change."
+                },
+                "luminance": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Luminance change."
+                }
+              },
+              "additionalProperties": false
+            },
+            "orange": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Hue shift."
+                },
+                "saturation": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Saturation change."
+                },
+                "luminance": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Luminance change."
+                }
+              },
+              "additionalProperties": false
+            },
+            "yellow": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Hue shift."
+                },
+                "saturation": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Saturation change."
+                },
+                "luminance": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Luminance change."
+                }
+              },
+              "additionalProperties": false
+            },
+            "green": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Hue shift."
+                },
+                "saturation": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Saturation change."
+                },
+                "luminance": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Luminance change."
+                }
+              },
+              "additionalProperties": false
+            },
+            "aqua": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Hue shift."
+                },
+                "saturation": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Saturation change."
+                },
+                "luminance": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Luminance change."
+                }
+              },
+              "additionalProperties": false
+            },
+            "blue": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Hue shift."
+                },
+                "saturation": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Saturation change."
+                },
+                "luminance": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Luminance change."
+                }
+              },
+              "additionalProperties": false
+            },
+            "purple": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Hue shift."
+                },
+                "saturation": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Saturation change."
+                },
+                "luminance": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Luminance change."
+                }
+              },
+              "additionalProperties": false
+            },
+            "magenta": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Hue shift."
+                },
+                "saturation": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Saturation change."
+                },
+                "luminance": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "description": "Luminance change."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Per color range adjustments."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "ranges",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "VibranceStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "vibrance"
+        },
+        "vibrance": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Saturation boost that protects already-saturated colors and skin."
+        },
+        "saturation": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Uniform saturation change."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "LutStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "lut"
+        },
+        "file": {
+          "type": "string",
+          "pattern": "\\.cube$",
+          "description": "Path to a .cube LUT, relative to the file that declares the step."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "file",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "VignetteStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "vignette"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Negative darkens the corners, positive lightens."
+        },
+        "midpoint": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How far the effect reaches toward the center (default 0.5)."
+        },
+        "roundness": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "−100 = follows the frame, 100 = circle."
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Edge softness (default 0.5)."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "amount",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "ClarityStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "clarity"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Local midtone contrast."
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.1,
+          "description": "Detail size affected (default 0.01). Fraction of the source image's long edge."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "amount",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "TextureStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "texture"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Fine-detail contrast (smaller scale than clarity). Negative smooths skin while keeping pores; positive adds bite."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "amount",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "DehazeStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "dehaze"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Positive removes atmospheric haze; negative adds haze/glow."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "amount",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "ColorGradeStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "color-grade"
+        },
+        "shadows": {
+          "$ref": "#/$defs/GradeWheel"
+        },
+        "midtones": {
+          "$ref": "#/$defs/GradeWheel"
+        },
+        "highlights": {
+          "$ref": "#/$defs/GradeWheel"
+        },
+        "global": {
+          "$ref": "#/$defs/GradeWheel"
+        },
+        "blending": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Overlap between the tonal ranges (default 50)."
+        },
+        "balance": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Shifts the shadow/highlight split point (− favors shadows)."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "GradeWheel": {
+      "type": "object",
+      "properties": {
+        "hue": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360,
+          "description": "Tint hue in degrees (0 red, 60 yellow, 200 teal…)."
+        },
+        "saturation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Tint strength."
+        },
+        "luminance": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Brightness change for this tonal range."
+        }
+      },
+      "required": [
+        "hue",
+        "saturation"
+      ],
+      "additionalProperties": false
+    },
+    "SharpenStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "sharpen"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500,
+          "description": "Unsharp-mask amount in percent."
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 5,
+          "description": "Radius in FULL-RESOLUTION pixels (the one unit that is not resolution-independent)."
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Ignore luminance differences below this (protects noise/skin)."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "amount",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "NoiseReductionStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "noise-reduction"
+        },
+        "luminance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "color": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "detail": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Detail to preserve (default 50)."
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "GrainStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "grain"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "size": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Grain size (default 25)."
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Grain irregularity (default 50)."
+        },
+        "seed": {
+          "$ref": "#/$defs/Seed"
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "amount",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "FillStep": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "fill"
+        },
+        "color": {
+          "description": "Solid color (sRGB). Usually combined with a mask, e.g. a clean white background.",
+          "$ref": "#/$defs/HexColor"
+        },
+        "id": {
+          "$ref": "#/$defs/StepId"
+        },
+        "mask": {
+          "$ref": "#/$defs/StepMask"
+        },
+        "opacity": {
+          "$ref": "#/$defs/StepOpacity"
+        },
+        "blend": {
+          "$ref": "#/$defs/StepBlend"
+        },
+        "enabled": {
+          "$ref": "#/$defs/StepEnabled"
+        },
+        "note": {
+          "$ref": "#/$defs/StepNote"
+        }
+      },
+      "required": [
+        "op",
+        "color",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "Geometry": {
+      "type": "object",
+      "properties": {
+        "rotate": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 90
+            },
+            {
+              "type": "number",
+              "const": 180
+            },
+            {
+              "type": "number",
+              "const": 270
+            }
+          ],
+          "description": "Clockwise rotation in 90° steps, applied first."
+        },
+        "flip": {
+          "type": "object",
+          "properties": {
+            "horizontal": {
+              "type": "boolean"
+            },
+            "vertical": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "perspective": {
+          "type": "object",
+          "properties": {
+            "vertical": {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100,
+              "description": "Keystone: positive tilts the top away (fixes converging verticals)."
+            },
+            "horizontal": {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100,
+              "description": "Keystone left/right."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 50,
+              "maximum": 150,
+              "description": "Scale after correction, in percent (default 100)."
+            }
+          },
+          "additionalProperties": false,
+          "description": "Perspective (upright) correction, applied after rotate/flip, before straighten."
+        },
+        "straighten": {
+          "type": "number",
+          "minimum": -45,
+          "maximum": 45,
+          "description": "Fine rotation in degrees (positive = clockwise). The image is auto-cropped to remove empty corners."
+        },
+        "crop": {
+          "type": "object",
+          "properties": {
+            "box": {
+              "description": "Crop box, normalized to the frame AFTER rotate/flip/perspective/straighten.",
+              "$ref": "#/$defs/NBox"
+            },
+            "aspect": {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?:\\d+(\\.\\d+)?$",
+              "description": "Force this aspect ratio: the largest such crop centered inside the box."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "Non-destructive geometry applied after all steps. Mask coordinates always stay in source space."
+    },
+    "Export": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "jpg",
+            "png",
+            "webp",
+            "avif",
+            "tiff",
+            "psd"
+          ]
+        },
+        "preset": {
+          "type": "string",
+          "enum": [
+            "instagram-4x5",
+            "instagram-1x1",
+            "story-9x16",
+            "web-2000",
+            "print-300dpi"
+          ],
+          "description": "Named size/crop preset. Explicit \"resize\" or \"dpi\" override it."
+        },
+        "quality": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "jpg/webp/avif only."
+        },
+        "bitDepth": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 8
+            },
+            {
+              "type": "number",
+              "const": 16
+            }
+          ],
+          "description": "16 is allowed for png, tiff and psd (default 8)."
+        },
+        "colorSpace": {
+          "type": "string",
+          "enum": [
+            "srgb",
+            "display-p3",
+            "adobe-rgb",
+            "rec2020"
+          ],
+          "description": "Output color space; the ICC profile is embedded (default srgb)."
+        },
+        "resize": {
+          "type": "object",
+          "properties": {
+            "longEdge": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "width": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "height": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "fit": {
+              "type": "string",
+              "enum": [
+                "inside",
+                "cover"
+              ],
+              "description": "inside = fit within, cover = fill and crop (default inside)."
+            }
+          },
+          "additionalProperties": false
+        },
+        "dpi": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4800
+        },
+        "sharpen": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "screen",
+                "matte",
+                "glossy"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "medium": {
+                  "type": "string",
+                  "enum": [
+                    "screen",
+                    "matte",
+                    "glossy"
+                  ]
+                },
+                "amount": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "standard",
+                    "high"
+                  ],
+                  "description": "Default standard."
+                }
+              },
+              "required": [
+                "medium"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "Output sharpening for the medium, applied after resizing: \"screen\", \"matte\" or \"glossy\" print."
+        },
+        "layered": {
+          "type": "boolean",
+          "description": "psd only: one layer per step, masks as layer masks."
+        },
+        "metadata": {
+          "type": "string",
+          "enum": [
+            "all",
+            "copyright",
+            "none"
+          ],
+          "description": "EXIF/IPTC to keep. \"copyright\" keeps author/copyright, drops GPS and camera data (default)."
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Output name template. Tokens: {name} {preset} {format} {ext}. Default \"{name}.{ext}\" or \"{name}-{preset}.{ext}\"."
+        }
+      },
+      "required": [
+        "format"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

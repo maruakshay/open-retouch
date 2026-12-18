@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# Your own photos: never committed (rights + size). Put 20–30 images here for local testing.
+test-images/*
+!test-images/README.md
+
+# Review output written by each phase's demo command.
+demo-output/
+
+# Render cache (AI masks, inpaint patches, proxies).
+.openretouch/

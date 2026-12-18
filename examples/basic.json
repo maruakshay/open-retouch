@@ -1,0 +1,106 @@
+{
+  "$schema": "../packages/schema/edit.v1.schema.json",
+  "version": 1,
+  "source": "images/chart.png",
+  "meta": {
+    "title": "Basic edit",
+    "description": "Global tone and color, a gradient that starts above the frame, a luminosity-blended curve, split toning, a LUT look, two exports."
+  },
+  "masks": {
+    "top": {
+      "type": "linear-gradient",
+      "from": [0.5, -0.15],
+      "to": [0.5, 0.45]
+    },
+    "center": {
+      "type": "radial",
+      "center": [0.5, 0.5],
+      "radius": 0.35,
+      "feather": 0.6
+    }
+  },
+  "steps": [
+    {
+      "id": "wb",
+      "op": "white-balance",
+      "temperature": 8,
+      "tint": -2,
+      "note": "slightly warm"
+    },
+    {
+      "id": "base-exposure",
+      "op": "exposure",
+      "ev": 0.2
+    },
+    {
+      "id": "tone",
+      "op": "highlights-shadows",
+      "highlights": -30,
+      "shadows": 20
+    },
+    {
+      "id": "curve",
+      "op": "curves",
+      "rgb": [
+        [0, 0.02],
+        [0.25, 0.23],
+        [0.75, 0.78],
+        [1, 0.98]
+      ],
+      "blend": "luminosity",
+      "note": "contrast without shifting hue or saturation"
+    },
+    {
+      "id": "sky-darken",
+      "op": "exposure",
+      "ev": -0.4,
+      "mask": "top"
+    },
+    {
+      "id": "pop",
+      "op": "clarity",
+      "amount": 15,
+      "mask": "center",
+      "opacity": 0.8
+    },
+    {
+      "id": "split-tone",
+      "op": "color-grade",
+      "shadows": {
+        "hue": 200,
+        "saturation": 12
+      },
+      "highlights": {
+        "hue": 40,
+        "saturation": 10
+      },
+      "balance": -10
+    },
+    {
+      "id": "look",
+      "op": "lut",
+      "file": "luts/warm-film.cube",
+      "opacity": 0.6
+    },
+    {
+      "id": "finish",
+      "op": "sharpen",
+      "amount": 60,
+      "radius": 0.8,
+      "threshold": 0.02
+    }
+  ],
+  "exports": [
+    {
+      "format": "jpg",
+      "preset": "instagram-4x5",
+      "quality": 88,
+      "sharpen": "screen"
+    },
+    {
+      "format": "png",
+      "bitDepth": 16,
+      "colorSpace": "display-p3"
+    }
+  ]
+}

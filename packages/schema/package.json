@@ -1,0 +1,33 @@
+{
+  "name": "@openretouch/schema",
+  "version": "0.0.0",
+  "description": "Zod schema, JSON Schema, validation and loading for openretouch edit files.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "source": "./src/node.ts",
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./edit.v1.schema.json": "./edit.v1.schema.json"
+  },
+  "files": [
+    "dist",
+    "edit.v1.schema.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

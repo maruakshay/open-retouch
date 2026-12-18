@@ -1,0 +1,36 @@
+{
+  "name": "openretouch-monorepo",
+  "private": true,
+  "type": "module",
+  "description": "Remotion for photo editing: declarative, agent-driven, non-destructive photo retouching.",
+  "license": "MIT",
+  "packageManager": "pnpm@12.10.1",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "pnpm -r run build",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "schema:gen": "pnpm openretouch schema --out packages/schema/edit.v1.schema.json",
+    "examples:gen": "node scripts/make-examples.mjs",
+    "openretouch": "tsx --conditions=source packages/cli/src/bin.ts",
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.19.0",
+    "ajv": "^8.20.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../packages/schema/edit.v1.schema.json",
+  "version": 1,
+  "source": "images/chart.png",
+  "extends": "looks/warm-film.json",
+  "meta": {
+    "title": "Edit that extends a look",
+    "description": "Inherits the warm-film look, softens step \"look\" by redefining it with the same id, and adds a crop."
+  },
+  "steps": [
+    { "id": "look", "op": "lut", "file": "luts/warm-film.cube", "opacity": 0.4 },
+    { "id": "lift", "op": "exposure", "ev": 0.15 }
+  ],
+  "geometry": { "straighten": -1.5, "crop": { "aspect": "4:5" } }
+}

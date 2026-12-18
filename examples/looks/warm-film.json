@@ -1,0 +1,62 @@
+{
+  "$schema": "../../packages/schema/edit.v1.schema.json",
+  "version": 1,
+  "kind": "look",
+  "meta": {
+    "title": "Warm film",
+    "description": "Soft contrast, lifted blacks, warm highlights. Apply with \"extends\" or `openretouch batch`."
+  },
+  "masks": {
+    "highlights": {
+      "type": "luminance-range",
+      "range": [0.65, 1],
+      "softness": 0.2
+    }
+  },
+  "steps": [
+    {
+      "id": "wb",
+      "op": "white-balance",
+      "temperature": 10
+    },
+    {
+      "id": "film-tone",
+      "op": "color-grade",
+      "shadows": {
+        "hue": 190,
+        "saturation": 10
+      },
+      "highlights": {
+        "hue": 38,
+        "saturation": 14
+      },
+      "blending": 60,
+      "note": "teal shadows, warm highlights"
+    },
+    {
+      "id": "look",
+      "op": "lut",
+      "file": "../luts/warm-film.cube",
+      "opacity": 0.7
+    },
+    {
+      "id": "warm-highlights",
+      "op": "white-balance",
+      "temperature": 6,
+      "mask": "highlights"
+    },
+    {
+      "id": "grain",
+      "op": "grain",
+      "amount": 12,
+      "size": 20,
+      "seed": 7
+    }
+  ],
+  "exports": [
+    {
+      "format": "jpg",
+      "quality": 90
+    }
+  ]
+}

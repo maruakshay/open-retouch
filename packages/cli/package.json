@@ -1,0 +1,30 @@
+{
+  "name": "@openretouch/cli",
+  "version": "0.0.0",
+  "description": "openretouch command line: validate, render, inspect and export declarative photo edits.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "openretouch": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@openretouch/schema": "workspace:*",
+    "commander": "^15.1.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
