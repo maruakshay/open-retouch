@@ -454,6 +454,39 @@ export function checkSemantics(doc: EditDocument): Issue[] {
 
   issues.push(...duplicateIdIssues(doc));
 
+  // Pen tool: smooth points whose two handles are not on one line get realigned by the renderer.
+  for (const [name, mask] of Object.entries(masks)) {
+    if (mask.type !== 'path') continue;
+    const lists = [
+      { nodes: mask.nodes, base: formatPath(['masks', name]) },
+      ...(mask.components ?? []).map((c, k) => ({
+        nodes: c.nodes,
+        base: `${formatPath(['masks', name])}.components[${k}]`,
+      })),
+    ];
+    for (const { nodes, base } of lists) {
+      nodes.forEach((n, i) => {
+        if (!n.smooth || !n.in || !n.out) return;
+        const a = [n.in[0] - n.at[0], n.in[1] - n.at[1]];
+        const b = [n.out[0] - n.at[0], n.out[1] - n.at[1]];
+        const la = Math.hypot(a[0]!, a[1]!),
+          lb = Math.hypot(b[0]!, b[1]!);
+        if (la === 0 || lb === 0) return;
+        const cos = (a[0]! * b[0]! + a[1]! * b[1]!) / (la * lb);
+        if (cos > -Math.cos((3 * Math.PI) / 180)) {
+          issues.push({
+            severity: 'warning',
+            code: 'smooth_handles_adjusted',
+            path: `${base}.nodes[${i}]`,
+            maskName: name,
+            message: `smooth point ${i} has handles that are not on one line; "in" will be turned to line up with "out"`,
+            hint: 'Put "in" on the opposite side of the anchor from "out", or remove "smooth" to make it a corner point with independent handles.',
+          });
+        }
+      });
+    }
+  }
+
   // Direct mask uses by retouch regions and steps.
   const directlyUsed = new Set<string>();
   (doc.retouch ?? []).forEach((r, i) => {
@@ -592,7 +625,11 @@ export function checkSemantics(doc: EditDocument): Issue[] {
 
   if (doc.kind === 'look') {
     for (const [name, mask] of Object.entries(masks)) {
-      if (['polygon', 'path', 'brush', 'ai-segment'].includes(mask.type)) {
+      if (
+        ['polygon', 'path', 'brush', 'magic-wand', 'quick-selection', 'ai-segment'].includes(
+          mask.type,
+        )
+      ) {
         issues.push({
           severity: 'warning',
           code: 'image_specific_in_look',

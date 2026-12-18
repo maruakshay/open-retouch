@@ -113,13 +113,49 @@ export const MaskRefine = named(
         .number()
         .min(-0.25)
         .max(0.25)
-        .describe('Grow (+) or shrink (−) the mask edge. Fraction of the long edge.')
+        .describe(
+          'Select and Mask › Shift Edge: grow (+) or shrink (−) the mask edge. Fraction of the long edge.',
+        )
         .optional(),
       smooth: Unit.describe(
         'Edge-aware smoothing: snaps soft edges to image detail (0–1).',
       ).optional(),
+      radius: LongEdgeFraction(
+        0.1,
+        'Select and Mask › Edge Detection Radius: width of the band around the edge that is re-computed from the image, so the edge follows real detail (hair, fur, soft outlines). Fraction of the long edge.',
+      ).optional(),
+      smartRadius: z
+        .boolean()
+        .describe('Select and Mask › Smart Radius: vary the radius between hard and soft edges.')
+        .optional(),
+      mode: z
+        .enum(['color-aware', 'object-aware'])
+        .describe(
+          'Select and Mask refine mode: color-aware for simple, high-contrast backgrounds; object-aware for hair and busy backgrounds (default color-aware).',
+        )
+        .optional(),
+      contrast: z
+        .number()
+        .min(0)
+        .max(100)
+        .describe('Select and Mask › Contrast, 0–100 %: hardens a soft edge.')
+        .optional(),
+      decontaminate: z
+        .number()
+        .min(0)
+        .max(100)
+        .describe(
+          'Select and Mask › Decontaminate Colors, 0–100 %: replaces background color bleeding into edge pixels (removes halos).',
+        )
+        .optional(),
+      antiAlias: z
+        .boolean()
+        .describe('Anti-aliased edge (Make Selection › Anti-aliased). Default true.')
+        .optional(),
     })
-    .describe('Post-processing applied to the mask after it is computed.'),
+    .describe(
+      'Post-processing applied to the mask after it is computed (Photoshop: Select and Mask). Order: anti-alias → radius (edge detection) → smooth → contrast → expand (Shift Edge) → feather.',
+    ),
   'MaskRefine',
 );
 
@@ -168,30 +204,78 @@ const PolygonMask = z.strictObject({
 });
 
 /**
- * Pen-tool path (Photoshop's Pen tool): anchor points with optional Bézier handles. A node
- * without handles is a sharp corner; with handles it is a smooth curve. Handles are absolute
- * positions (same space as `at`), like the handle ends you drag in an editor. The path is always
- * closed: the last node connects back to the first.
+ * Pen-tool path (Photoshop's Pen tool): anchor points with optional Bézier direction handles.
+ * Handles are absolute positions (same space as `at`), like the direction points you drag in an
+ * editor. Point types follow Photoshop:
+ * - corner point: no handles, or handles that move independently;
+ * - smooth point (`smooth: true`): both handles stay on one line through the anchor; a missing
+ *   handle mirrors the other, and an `in` handle off that line is turned onto it (its length kept).
+ * Paths used as masks are always closed: the last node connects back to the first.
  */
 function pathNode<P extends z.ZodType>(point: P) {
   return z.strictObject({
     at: point.describe('Anchor point.'),
-    in: point
-      .describe('Handle controlling the curve coming INTO this anchor. Omit for a corner.')
+    in: point.describe('Direction point controlling the curve coming INTO this anchor.').optional(),
+    out: point.describe('Direction point controlling the curve LEAVING this anchor.').optional(),
+    smooth: z
+      .boolean()
+      .describe(
+        'Smooth point: handles stay collinear through the anchor; a missing handle mirrors the other.',
+      )
       .optional(),
-    out: point
-      .describe('Handle controlling the curve LEAVING this anchor. Omit for a corner.')
+    corner: z
+      .boolean()
+      .describe('In a "curvature" path: make this a sharp corner instead of a computed curve.')
       .optional(),
   });
 }
-const hasCurves = (nodes: { in?: unknown; out?: unknown }[]) =>
-  nodes.length >= 3 || nodes.some((n) => n.in !== undefined || n.out !== undefined);
+type NodeLike = { in?: unknown; out?: unknown; smooth?: boolean };
+const hasCurves = (nodes: NodeLike[], curvature?: boolean) =>
+  nodes.length >= 3 || (!curvature && nodes.some((n) => n.in !== undefined || n.out !== undefined));
 const pathNodesRule = {
   message: 'a path with only corner points needs at least 3 nodes',
   path: ['nodes'],
 };
 
 export const PathNode = pathNode(MPoint);
+
+export const PATH_OPERATIONS = ['combine', 'subtract', 'intersect', 'exclude'] as const;
+
+export const PathComponent = z
+  .strictObject({
+    op: z
+      .enum(PATH_OPERATIONS)
+      .describe(
+        'Photoshop path operation with everything before it: combine (add), subtract (cut a hole), intersect (keep the overlap), exclude (remove the overlap).',
+      ),
+    nodes: z.array(PathNode).min(2).describe('Anchors of this component, closed automatically.'),
+    curvature: z
+      .boolean()
+      .describe("Curvature Pen: compute smooth curves through the anchors (default: the path's).")
+      .optional(),
+  })
+  .refine((c) => hasCurves(c.nodes, c.curvature), pathNodesRule);
+
+/** Magnetic Lasso / Freeform Pen "Magnetic": the outline snaps to the strongest nearby edge. */
+export const EdgeSnap = z
+  .strictObject({
+    width: z
+      .number()
+      .gt(0)
+      .max(0.05)
+      .describe(
+        'Magnetic Width: how far from the drawn outline to look for an edge. Fraction of the long edge (Photoshop: 1–256 px).',
+      ),
+    contrast: z
+      .number()
+      .min(1)
+      .max(100)
+      .describe(
+        'Magnetic Contrast, 1–100 %: minimum edge strength to snap to; weaker edges keep the drawn outline (default 10).',
+      )
+      .optional(),
+  })
+  .describe('Snap the outline to image edges (Magnetic Lasso / magnetic pen).');
 
 const PathMask = z
   .strictObject({
@@ -200,11 +284,74 @@ const PathMask = z
       .array(PathNode)
       .min(2)
       .describe(
-        'Pen-tool anchors in drawing order (either direction). Closed automatically. Use for precise cut-outs along edges.',
+        'Pen-tool anchors of the first path component, in drawing order (either direction). Closed automatically.',
       ),
+    curvature: z
+      .boolean()
+      .describe(
+        'Curvature Pen: anchors without handles get smooth curves computed through them; mark sharp anchors with "corner": true.',
+      )
+      .optional(),
+    components: z
+      .array(PathComponent)
+      .max(64)
+      .describe(
+        'More path components, applied in order with their path operation (Photoshop Path Operations). Use "subtract" for holes, e.g. the gap between legs.',
+      )
+      .optional(),
+    snap: EdgeSnap.optional(),
     ...maskBase,
   })
-  .refine((m) => hasCurves(m.nodes), pathNodesRule);
+  .refine((m) => hasCurves(m.nodes, m.curvature), pathNodesRule);
+
+const SAMPLE_SIZES = ['point', '3x3', '5x5', '11x11', '31x31', '51x51', '101x101'] as const;
+
+const MagicWandMask = z.strictObject({
+  type: z.literal('magic-wand'),
+  points: z
+    .array(
+      z.strictObject({
+        at: NPoint.describe('Where you click.'),
+        mode: z
+          .enum(['add', 'subtract', 'intersect'])
+          .describe('Selection mode for this click (default add).')
+          .optional(),
+      }),
+    )
+    .min(1)
+    .describe('Clicks, applied in order (the first one starts the selection).'),
+  tolerance: z
+    .number()
+    .int()
+    .min(0)
+    .max(255)
+    .describe('Range of color values selected, 0 (narrow) – 255 (broad). Default 32.')
+    .optional(),
+  contiguous: z
+    .boolean()
+    .describe('Select only connected areas of similar color (default true).')
+    .optional(),
+  sampleSize: z
+    .enum(SAMPLE_SIZES)
+    .describe('Area averaged at each click (default point).')
+    .optional(),
+  ...maskBase,
+});
+
+const QuickSelectionMask = z.strictObject({
+  type: z.literal('quick-selection'),
+  strokes: z
+    .array(BrushStroke)
+    .min(1)
+    .describe(
+      'Paint over the area; the selection grows out to the nearest image edges. A stroke with "erase": true subtracts.',
+    ),
+  enhanceEdge: z
+    .boolean()
+    .describe('Enhance Edge: smoother, more refined edge (default false).')
+    .optional(),
+  ...maskBase,
+});
 
 const BrushMask = z.strictObject({
   type: z.literal('brush'),
@@ -283,6 +430,8 @@ export const MASK_SCHEMAS = {
   polygon: PolygonMask,
   path: PathMask,
   brush: BrushMask,
+  'magic-wand': MagicWandMask,
+  'quick-selection': QuickSelectionMask,
   'luminance-range': LuminanceRangeMask,
   'color-range': ColorRangeMask,
   'ai-subject': AiSubjectMask,
@@ -293,6 +442,8 @@ export const MASK_SCHEMAS = {
 for (const [type, schema] of Object.entries(MASK_SCHEMAS)) named(schema, `${pascal(type)}Mask`);
 named(BrushStroke, 'BrushStroke');
 named(PathNode, 'PathNode');
+named(PathComponent, 'PathComponent');
+named(EdgeSnap, 'EdgeSnap');
 named(SegmentPoint, 'SegmentPoint');
 
 export type MaskType = keyof typeof MASK_SCHEMAS;
@@ -305,6 +456,8 @@ export const Mask = named(
     PolygonMask,
     PathMask,
     BrushMask,
+    MagicWandMask,
+    QuickSelectionMask,
     LuminanceRangeMask,
     ColorRangeMask,
     AiSubjectMask,
@@ -324,8 +477,12 @@ const PolygonRegion = z.strictObject({
   points: z.array(NPoint).min(3),
 });
 const PathRegion = z
-  .strictObject({ type: z.literal('path'), nodes: z.array(pathNode(NPoint)).min(2) })
-  .refine((r) => hasCurves(r.nodes), pathNodesRule);
+  .strictObject({
+    type: z.literal('path'),
+    nodes: z.array(pathNode(NPoint)).min(2),
+    curvature: z.boolean().optional(),
+  })
+  .refine((r) => hasCurves(r.nodes, r.curvature), pathNodesRule);
 const BrushRegion = z.strictObject({
   type: z.literal('brush'),
   strokes: z.array(BrushStroke).min(1),

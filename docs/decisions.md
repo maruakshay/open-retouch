@@ -165,3 +165,24 @@ Rejected:
 
 Layer files (images, fonts, patterns) follow the same project-root policy and `extends` rebasing as
 LUTs.
+
+## D22: Photoshop pen and selection tools (2026-12-18)
+
+Hand-traced paths missed the subject's real edges and could not cut holes, which left halos
+when the subject was brightened against a night background. We compared the path mask with
+Adobe's current Photoshop help pages and added what was missing. All changes are additive in v1.
+
+- Anchor point types: `smooth` (handles kept on one line; a missing handle mirrors the other)
+  next to corner points.
+- `curvature`: the Curvature Pen. Curves are computed through the anchors; `corner` marks sharp
+  points.
+- `components` with Photoshop's path operations (`combine`, `subtract`, `intersect`, `exclude`),
+  so one path can hold holes.
+- `snap`: Magnetic Lasso and magnetic pen (Width, Contrast). The outline moves to the strongest
+  nearby edge. Frequency is omitted because it only matters while drawing by hand.
+- `refine` gains Select and Mask's Edge Detection Radius, Smart Radius, refine mode, Contrast,
+  Decontaminate Colors and Anti-aliased. The existing `expand` is Shift Edge.
+- New masks `magic-wand` (Tolerance 0–255, Contiguous, Sample Size, per-click mode) and
+  `quick-selection` (painted strokes that grow to edges, Enhance Edge).
+
+Rejected: a separate `magnetic-lasso` mask type. It is the same outline as a path, plus snapping.

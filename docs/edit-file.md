@@ -46,21 +46,23 @@ source ─► retouch (cleanup) ─► steps (tone → color → local → finis
 
 ## Masks
 
-Common fields on every mask: `invert` (bool), `density` (0–1 max strength),
-`refine: { feather (0–0.5), expand (−0.25–0.25), smooth (0–1, edge-aware) }`.
+Common fields on every mask: `invert` (bool), `density` (0–1 max strength) and `refine`
+(Photoshop's Select and Mask, see [Refine edge](#refine-edge-select-and-mask)).
 
-| `type`            | Fields                                                                                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `linear-gradient` | `from` (fully on), `to` (fully off); either may be outside the frame                                                                                                                 |
-| `radial`          | `center` (may be off-canvas), `radius` (fraction of long edge), `aspect?`, `rotation?` (deg), `feather?` (fraction of radius, default 0.5)                                           |
-| `polygon`         | `points` (≥ 3)                                                                                                                                                                       |
-| `path`            | Pen tool: `nodes: [{ at, in?, out? }]`, anchors with optional Bézier handles (absolute positions). No handles = corner. Closed automatically. See [Pen-tool paths](#pen-tool-paths). |
-| `brush`           | `strokes: [{ points, size, hardness?, erase? }]`                                                                                                                                     |
-| `luminance-range` | `range: [low, high]` (perceptual 0–1), `softness?`                                                                                                                                   |
-| `color-range`     | `color` (`#rrggbb`), `tolerance?` (ΔE2000, default 15), `softness?`                                                                                                                  |
-| `ai-subject`      | `provider?`, `model?`: main subject (person, product, animal)                                                                                                                        |
-| `ai-segment`      | `prompt: { box?, points?: [{ at, label: include\|exclude }] }`, `provider?`, `model?`                                                                                                |
-| `combine`         | `op: add\|subtract\|intersect`, `masks: [names…]` (no cycles)                                                                                                                        |
+| `type`            | Fields                                                                                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `linear-gradient` | `from` (fully on), `to` (fully off); either may be outside the frame                                                                                                        |
+| `radial`          | `center` (may be off-canvas), `radius` (fraction of long edge), `aspect?`, `rotation?` (deg), `feather?` (fraction of radius, default 0.5)                                  |
+| `polygon`         | `points` (≥ 3)                                                                                                                                                              |
+| `path`            | Pen tool: `nodes: [{ at, in?, out?, smooth?, corner? }]`, `curvature?`, `components?` (path operations), `snap?` (magnetic). See [Pen-tool paths](#pen-tool-paths).         |
+| `brush`           | `strokes: [{ points, size, hardness?, erase? }]`                                                                                                                            |
+| `magic-wand`      | Magic Wand: `points: [{ at, mode?: add\|subtract\|intersect }]`, `tolerance?` (0–255, default 32), `contiguous?` (default true), `sampleSize?` (`point`, `3x3` … `101x101`) |
+| `quick-selection` | Quick Selection: `strokes` (brush strokes; `erase: true` subtracts), grows to the nearest image edges; `enhanceEdge?`                                                       |
+| `luminance-range` | `range: [low, high]` (perceptual 0–1), `softness?`                                                                                                                          |
+| `color-range`     | `color` (`#rrggbb`), `tolerance?` (ΔE2000, default 15), `softness?`                                                                                                         |
+| `ai-subject`      | `provider?`, `model?`: main subject (person, product, animal)                                                                                                               |
+| `ai-segment`      | `prompt: { box?, points?: [{ at, label: include\|exclude }] }`, `provider?`, `model?`                                                                                       |
+| `combine`         | `op: add\|subtract\|intersect`, `masks: [names…]` (no cycles)                                                                                                               |
 
 ## Pen-tool paths
 
@@ -72,26 +74,70 @@ window). Polygons are fine for straight edges; paths follow curves with few poin
   "type": "path",
   "nodes": [
     { "at": [0.55, 0.44] },
-    { "at": [0.62, 0.43], "in": [0.58, 0.42], "out": [0.67, 0.44] },
+    { "at": [0.62, 0.43], "out": [0.67, 0.44], "smooth": true },
     { "at": [0.70, 0.55], "in": [0.71, 0.48] },
     { "at": [0.60, 1.0] }
   ],
-  "refine": { "feather": 0.002 }
+  "components": [
+    { "op": "subtract", "nodes": [{ "at": [0.61, 0.8] }, { "at": [0.64, 0.8] }, { "at": [0.63, 1.0] }] }
+  ],
+  "snap": { "width": 0.006, "contrast": 15 },
+  "refine": { "radius": 0.003, "decontaminate": 60, "feather": 0.001 }
 }
 ```
 
-- `at` is the anchor. `in` and `out` are the handle ends you would drag in an editor (absolute
-  positions, not offsets). Omit both for a sharp corner, set both on a line through the anchor
-  for a smooth curve.
-- Segments between two anchors are cubic Béziers using the first anchor's `out` and the next
-  anchor's `in` (missing handles fall back to the anchor, i.e. a straight line).
-- The path closes automatically. Anchors may lie outside the frame (−1…2) so an edge can run off
-  the image cleanly.
-- To keep a clean edge without a halo when the background changes a lot, cut slightly inside the
-  subject with a small choke: `"refine": { "expand": 0.002, "feather": 0.002 }` on the inverted
-  (background) mask. For holes (the gap between an arm and the body), draw a second path and use
-  `combine` with `subtract`.
-- Paths fit one image, so `validate` warns when one is in a look.
+**Anchor points** work like Photoshop's:
+
+| Point               | In the file                             | Behavior                                                                                                                                    |
+| ------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Corner point        | no `in`/`out`                           | Sharp corner, straight segments.                                                                                                            |
+| Corner with handles | `in` and/or `out`, no `smooth`          | Curves on each side move independently (Convert Point tool, dragging one handle).                                                           |
+| Smooth point        | `smooth: true` with `out` (and/or `in`) | Handles stay on one line through the anchor. A missing handle mirrors the other; an `in` off the line is turned onto it (`validate` warns). |
+
+- `in`/`out` are the direction points you would drag: absolute positions, not offsets.
+- A segment is a cubic Bézier from one anchor's `out` to the next anchor's `in` (a missing handle
+  falls back to its anchor, which gives a straight side).
+- Mask paths close automatically. Anchors may lie outside the frame (−1…2).
+
+**Curvature Pen** (`"curvature": true`): give only anchors; anchors without handles get smooth
+curves computed through them. Mark sharp anchors with `"corner": true` (Photoshop: double-click
+an anchor). Explicit handles still win.
+
+**Path components and path operations** (`components`): more outlines in the same path, applied
+in order with Photoshop's path operations:
+
+| `op`        | Photoshop                  | Result                                               |
+| ----------- | -------------------------- | ---------------------------------------------------- |
+| `combine`   | Combine Shapes             | adds the area                                        |
+| `subtract`  | Subtract Front Shape       | cuts a hole (gap between legs, between arm and body) |
+| `intersect` | Intersect Shape Areas      | keeps only the overlap                               |
+| `exclude`   | Exclude Overlapping Shapes | removes the overlap                                  |
+
+**Magnetic snapping** (`snap`, Magnetic Lasso / magnetic Freeform Pen): the outline is moved to
+the strongest image edge within `width` (fraction of the long edge; Photoshop 1–256 px). Edges
+weaker than `contrast` (1–100 %, default 10) keep the drawn outline. Trace roughly within the
+width and the mask lands exactly on the edge.
+
+Paths fit one image, so `validate` warns when one is in a look.
+
+## Refine edge (Select and Mask)
+
+`refine` on any mask, applied in this order:
+
+| Field           | Photoshop                     | Range / unit                                                        |
+| --------------- | ----------------------------- | ------------------------------------------------------------------- |
+| `antiAlias`     | Anti-aliased                  | bool, default true                                                  |
+| `radius`        | Edge Detection › Radius       | fraction of long edge (≤ 0.1); edge band re-computed from the image |
+| `smartRadius`   | Edge Detection › Smart Radius | bool                                                                |
+| `mode`          | Color Aware / Object Aware    | `color-aware` (default), `object-aware` (hair, busy backgrounds)    |
+| `smooth`        | Global › Smooth               | 0–1                                                                 |
+| `contrast`      | Global › Contrast             | 0–100 %                                                             |
+| `expand`        | Global › Shift Edge           | −0.25…0.25 of long edge                                             |
+| `feather`       | Global › Feather              | 0–0.5 of long edge                                                  |
+| `decontaminate` | Output › Decontaminate Colors | 0–100 %; removes background color fringes (halos)                   |
+
+For a clean cut-out against a changed background: trace with `snap`, then
+`"refine": { "radius": 0.003, "contrast": 20, "decontaminate": 60 }`.
 
 ## Retouch (cleanup)
 

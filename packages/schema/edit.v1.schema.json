@@ -207,6 +207,12 @@
           "$ref": "#/$defs/BrushMask"
         },
         {
+          "$ref": "#/$defs/MagicWandMask"
+        },
+        {
+          "$ref": "#/$defs/QuickSelectionMask"
+        },
+        {
           "$ref": "#/$defs/LuminanceRangeMask"
         },
         {
@@ -297,17 +303,51 @@
           "type": "number",
           "minimum": -0.25,
           "maximum": 0.25,
-          "description": "Grow (+) or shrink (−) the mask edge. Fraction of the long edge."
+          "description": "Select and Mask › Shift Edge: grow (+) or shrink (−) the mask edge. Fraction of the long edge."
         },
         "smooth": {
           "type": "number",
           "minimum": 0,
           "maximum": 1,
           "description": "Edge-aware smoothing: snaps soft edges to image detail (0–1)."
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.1,
+          "description": "Select and Mask › Edge Detection Radius: width of the band around the edge that is re-computed from the image, so the edge follows real detail (hair, fur, soft outlines). Fraction of the long edge. Fraction of the source image's long edge."
+        },
+        "smartRadius": {
+          "type": "boolean",
+          "description": "Select and Mask › Smart Radius: vary the radius between hard and soft edges."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "color-aware",
+            "object-aware"
+          ],
+          "description": "Select and Mask refine mode: color-aware for simple, high-contrast backgrounds; object-aware for hair and busy backgrounds (default color-aware)."
+        },
+        "contrast": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Select and Mask › Contrast, 0–100 %: hardens a soft edge."
+        },
+        "decontaminate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Select and Mask › Decontaminate Colors, 0–100 %: replaces background color bleeding into edge pixels (removes halos)."
+        },
+        "antiAlias": {
+          "type": "boolean",
+          "description": "Anti-aliased edge (Make Selection › Anti-aliased). Default true."
         }
       },
       "additionalProperties": false,
-      "description": "Post-processing applied to the mask after it is computed."
+      "description": "Post-processing applied to the mask after it is computed (Photoshop: Select and Mask). Order: anti-alias → radius (edge detection) → smooth → contrast → expand (Shift Edge) → feather."
     },
     "RadialMask": {
       "type": "object",
@@ -405,7 +445,22 @@
           "items": {
             "$ref": "#/$defs/PathNode"
           },
-          "description": "Pen-tool anchors in drawing order (either direction). Closed automatically. Use for precise cut-outs along edges."
+          "description": "Pen-tool anchors of the first path component, in drawing order (either direction). Closed automatically."
+        },
+        "curvature": {
+          "type": "boolean",
+          "description": "Curvature Pen: anchors without handles get smooth curves computed through them; mark sharp anchors with \"corner\": true."
+        },
+        "components": {
+          "maxItems": 64,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathComponent"
+          },
+          "description": "More path components, applied in order with their path operation (Photoshop Path Operations). Use \"subtract\" for holes, e.g. the gap between legs."
+        },
+        "snap": {
+          "$ref": "#/$defs/EdgeSnap"
         },
         "invert": {
           "$ref": "#/$defs/MaskInvert"
@@ -431,18 +486,80 @@
           "$ref": "#/$defs/MPoint"
         },
         "in": {
-          "description": "Handle controlling the curve coming INTO this anchor. Omit for a corner.",
+          "description": "Direction point controlling the curve coming INTO this anchor.",
           "$ref": "#/$defs/MPoint"
         },
         "out": {
-          "description": "Handle controlling the curve LEAVING this anchor. Omit for a corner.",
+          "description": "Direction point controlling the curve LEAVING this anchor.",
           "$ref": "#/$defs/MPoint"
+        },
+        "smooth": {
+          "type": "boolean",
+          "description": "Smooth point: handles stay collinear through the anchor; a missing handle mirrors the other."
+        },
+        "corner": {
+          "type": "boolean",
+          "description": "In a \"curvature\" path: make this a sharp corner instead of a computed curve."
         }
       },
       "required": [
         "at"
       ],
       "additionalProperties": false
+    },
+    "PathComponent": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "combine",
+            "subtract",
+            "intersect",
+            "exclude"
+          ],
+          "description": "Photoshop path operation with everything before it: combine (add), subtract (cut a hole), intersect (keep the overlap), exclude (remove the overlap)."
+        },
+        "nodes": {
+          "minItems": 2,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathNode"
+          },
+          "description": "Anchors of this component, closed automatically."
+        },
+        "curvature": {
+          "type": "boolean",
+          "description": "Curvature Pen: compute smooth curves through the anchors (default: the path's)."
+        }
+      },
+      "required": [
+        "op",
+        "nodes"
+      ],
+      "additionalProperties": false
+    },
+    "EdgeSnap": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.05,
+          "description": "Magnetic Width: how far from the drawn outline to look for an edge. Fraction of the long edge (Photoshop: 1–256 px)."
+        },
+        "contrast": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Magnetic Contrast, 1–100 %: minimum edge strength to snap to; weaker edges keep the drawn outline (default 10)."
+        }
+      },
+      "required": [
+        "width"
+      ],
+      "additionalProperties": false,
+      "description": "Snap the outline to image edges (Magnetic Lasso / magnetic pen)."
     },
     "BrushMask": {
       "type": "object",
@@ -505,6 +622,133 @@
       "required": [
         "points",
         "size"
+      ],
+      "additionalProperties": false
+    },
+    "MagicWandMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "magic-wand"
+        },
+        "points": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "description": "Where you click.",
+                "$ref": "#/$defs/NPoint"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "add",
+                  "subtract",
+                  "intersect"
+                ],
+                "description": "Selection mode for this click (default add)."
+              }
+            },
+            "required": [
+              "at"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Clicks, applied in order (the first one starts the selection)."
+        },
+        "tolerance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Range of color values selected, 0 (narrow) – 255 (broad). Default 32."
+        },
+        "contiguous": {
+          "type": "boolean",
+          "description": "Select only connected areas of similar color (default true)."
+        },
+        "sampleSize": {
+          "type": "string",
+          "enum": [
+            "point",
+            "3x3",
+            "5x5",
+            "11x11",
+            "31x31",
+            "51x51",
+            "101x101"
+          ],
+          "description": "Area averaged at each click (default point)."
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "points"
+      ],
+      "additionalProperties": false
+    },
+    "NPoint": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Normalized [x, y] in 0–1, origin top-left, relative to the source image."
+    },
+    "QuickSelectionMask": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "quick-selection"
+        },
+        "strokes": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BrushStroke"
+          },
+          "description": "Paint over the area; the selection grows out to the nearest image edges. A stroke with \"erase\": true subtracts."
+        },
+        "enhanceEdge": {
+          "type": "boolean",
+          "description": "Enhance Edge: smoother, more refined edge (default false)."
+        },
+        "invert": {
+          "$ref": "#/$defs/MaskInvert"
+        },
+        "density": {
+          "$ref": "#/$defs/MaskDensity"
+        },
+        "refine": {
+          "$ref": "#/$defs/MaskRefine"
+        }
+      },
+      "required": [
+        "type",
+        "strokes"
       ],
       "additionalProperties": false
     },
@@ -730,25 +974,6 @@
       ],
       "additionalProperties": false
     },
-    "NPoint": {
-      "type": "array",
-      "prefixItems": [
-        {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        }
-      ],
-      "items": false,
-      "minItems": 2,
-      "maxItems": 2,
-      "description": "Normalized [x, y] in 0–1, origin top-left, relative to the source image."
-    },
     "CombineMask": {
       "type": "object",
       "properties": {
@@ -901,12 +1126,20 @@
                         "$ref": "#/$defs/NPoint"
                       },
                       "in": {
-                        "description": "Handle controlling the curve coming INTO this anchor. Omit for a corner.",
+                        "description": "Direction point controlling the curve coming INTO this anchor.",
                         "$ref": "#/$defs/NPoint"
                       },
                       "out": {
-                        "description": "Handle controlling the curve LEAVING this anchor. Omit for a corner.",
+                        "description": "Direction point controlling the curve LEAVING this anchor.",
                         "$ref": "#/$defs/NPoint"
+                      },
+                      "smooth": {
+                        "type": "boolean",
+                        "description": "Smooth point: handles stay collinear through the anchor; a missing handle mirrors the other."
+                      },
+                      "corner": {
+                        "type": "boolean",
+                        "description": "In a \"curvature\" path: make this a sharp corner instead of a computed curve."
                       }
                     },
                     "required": [
@@ -914,6 +1147,9 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "curvature": {
+                  "type": "boolean"
                 }
               },
               "required": [

@@ -23,7 +23,8 @@ export type IssueCode =
   | 'no_exports'
   | 'image_specific_in_look'
   | 'unknown_layer_type'
-  | 'clip_without_base';
+  | 'clip_without_base'
+  | 'smooth_handles_adjusted';
 
 export type Severity = 'error' | 'warning';
 

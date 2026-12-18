@@ -16,41 +16,41 @@ with a brush mask.
 
 ## Toolbar
 
-| Photoshop tool                                     | openretouch                                                   | Status |
-| -------------------------------------------------- | ------------------------------------------------------------- | ------ |
-| Move                                               | Layer `transform`                                             | ✅     |
-| Artboard                                           | Multiple exports with `crop`/`resize` presets                 | ✅     |
-| Rectangular / Elliptical Marquee                   | `polygon` / `radial` mask (`feather` 0 for a hard edge)       | ✅     |
-| Lasso / Polygonal Lasso                            | `polygon` mask                                                | ✅     |
-| Magnetic Lasso                                     | `path` mask + edge snap (`refine.snap`)                       | ➕     |
-| Object Selection / Select Subject                  | `ai-subject`, `ai-segment` (box or points)                    | ✅ 🗓 5 |
-| Quick Selection / Magic Wand                       | `color-range` / `luminance-range` (+ `contiguous` seed point) | ✅ ➕  |
-| Select and Mask (refine edge, hair)                | `refine` (feather, expand, smooth) + matting (`refine.matte`) | ✅ ➕  |
-| Crop / Perspective Crop                            | `geometry.crop`, `geometry.perspective`                       | ✅     |
-| Eyedropper / Color Sampler                         | `openretouch inspect --sample x,y`                            | 🗓 2    |
-| Ruler (straighten)                                 | `geometry.straighten`                                         | ✅     |
-| Spot Healing / Healing Brush / Patch               | `retouch: heal`                                               | ✅ 🗓 6 |
-| Remove tool / Content-Aware Fill                   | `retouch: inpaint`                                            | ✅ 🗓 6 |
-| Content-Aware Move                                 | `retouch: move` (region + offset, fills the hole)             | ➕     |
-| Red Eye                                            | `retouch: red-eye`                                            | ➕     |
-| Clone Stamp                                        | `retouch: clone`                                              | ✅     |
-| Pattern Stamp                                      | `fill` with `pattern`                                         | ➕     |
-| Brush / Pencil                                     | `paint` op: color + `brush` mask                              | ➕     |
-| Color Replacement                                  | `fill` with `blend: color` + mask                             | ✅     |
-| Mixer Brush / Smudge                               | `smudge` along brush strokes                                  | ➕     |
-| History Brush                                      | Mask a step (`mask` on any step)                              | ✅     |
-| Eraser / Background Eraser / Magic Eraser          | Layer mask / `remove-background` export (alpha)               | ✅ 🗓   |
-| Gradient                                           | `fill` with `gradient` (linear, radial, angle)                | ➕     |
-| Paint Bucket                                       | `fill` + `color-range` mask                                   | ✅     |
-| Blur / Sharpen tool                                | `blur` op / `sharpen` + brush mask                            | ➕ ✅  |
-| Dodge / Burn                                       | `exposure` + brush mask (`blend: soft-light` for classic D&B) | ✅     |
-| Sponge                                             | `vibrance` + brush mask                                       | ✅     |
-| Pen / Curvature Pen / Freeform Pen                 | `path` mask (Bézier anchors)                                  | ✅     |
-| Path Selection / Direct Selection / anchor tools   | Edit `nodes` in the JSON                                      | ✅     |
-| Type (horizontal/vertical, type mask)              | `text` layer (font, size, tracking, color, path)              | ✅     |
-| Shapes (rectangle, ellipse, polygon, line, custom) | `shape` layer (vector, fill, stroke)                          | ✅     |
-| Frame                                              | Image layer clipped to a shape                                | ✅     |
-| Hand / Zoom / Rotate View                          | View-only (`render --proxy`, `inspect --crop`)                | 🚫     |
+| Photoshop tool                                     | openretouch                                                          | Status |
+| -------------------------------------------------- | -------------------------------------------------------------------- | ------ |
+| Move                                               | Layer `transform`                                                    | ✅     |
+| Artboard                                           | Multiple exports with `crop`/`resize` presets                        | ✅     |
+| Rectangular / Elliptical Marquee                   | `polygon` / `radial` mask (`feather` 0 for a hard edge)              | ✅     |
+| Lasso / Polygonal Lasso                            | `polygon` mask                                                       | ✅     |
+| Magnetic Lasso                                     | `path` mask + `snap` (width, contrast)                               | ✅     |
+| Object Selection / Select Subject                  | `ai-subject`, `ai-segment` (box or points)                           | ✅ 🗓 5 |
+| Quick Selection / Magic Wand                       | `quick-selection` / `magic-wand` (tolerance, contiguous)             | ✅     |
+| Select and Mask (refine edge, hair)                | `refine` (radius, smart radius, contrast, shift edge, decontaminate) | ✅     |
+| Crop / Perspective Crop                            | `geometry.crop`, `geometry.perspective`                              | ✅     |
+| Eyedropper / Color Sampler                         | `openretouch inspect --sample x,y`                                   | 🗓 2    |
+| Ruler (straighten)                                 | `geometry.straighten`                                                | ✅     |
+| Spot Healing / Healing Brush / Patch               | `retouch: heal`                                                      | ✅ 🗓 6 |
+| Remove tool / Content-Aware Fill                   | `retouch: inpaint`                                                   | ✅ 🗓 6 |
+| Content-Aware Move                                 | `retouch: move` (region + offset, fills the hole)                    | ➕     |
+| Red Eye                                            | `retouch: red-eye`                                                   | ➕     |
+| Clone Stamp                                        | `retouch: clone`                                                     | ✅     |
+| Pattern Stamp                                      | `fill` with `pattern`                                                | ➕     |
+| Brush / Pencil                                     | `paint` op: color + `brush` mask                                     | ➕     |
+| Color Replacement                                  | `fill` with `blend: color` + mask                                    | ✅     |
+| Mixer Brush / Smudge                               | `smudge` along brush strokes                                         | ➕     |
+| History Brush                                      | Mask a step (`mask` on any step)                                     | ✅     |
+| Eraser / Background Eraser / Magic Eraser          | Layer mask / `remove-background` export (alpha)                      | ✅ 🗓   |
+| Gradient                                           | `fill` with `gradient` (linear, radial, angle)                       | ➕     |
+| Paint Bucket                                       | `fill` + `color-range` mask                                          | ✅     |
+| Blur / Sharpen tool                                | `blur` op / `sharpen` + brush mask                                   | ➕ ✅  |
+| Dodge / Burn                                       | `exposure` + brush mask (`blend: soft-light` for classic D&B)        | ✅     |
+| Sponge                                             | `vibrance` + brush mask                                              | ✅     |
+| Pen / Curvature Pen / Freeform Pen (magnetic)      | `path` mask: corner/smooth anchors, `curvature`, `snap`              | ✅     |
+| Path Selection / Direct Selection / anchor tools   | Edit `nodes`; path components with path operations                   | ✅     |
+| Type (horizontal/vertical, type mask)              | `text` layer (font, size, tracking, color, path)                     | ✅     |
+| Shapes (rectangle, ellipse, polygon, line, custom) | `shape` layer (vector, fill, stroke)                                 | ✅     |
+| Frame                                              | Image layer clipped to a shape                                       | ✅     |
+| Hand / Zoom / Rotate View                          | View-only (`render --proxy`, `inspect --crop`)                       | 🚫     |
 
 ## Image › Adjustments
 
