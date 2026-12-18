@@ -136,6 +136,13 @@ Paths fit one image, so `validate` warns when one is in a look.
 | `feather`       | Global › Feather              | 0–0.5 of long edge                                                  |
 | `decontaminate` | Output › Decontaminate Colors | 0–100 %; removes background color fringes (halos)                   |
 
+`invert` is applied after all of these, so a positive `expand` always grows the subject you
+selected, even when the step uses the inverted (background) side. `density` scales the result last.
+
+Masks are computed from the image after retouch and before any step, so a tone or color change
+never moves a selection. With `decontaminate`, a masked step is applied to the subject's estimated
+colors only, so background color showing through soft edges never gets the subject's adjustment.
+
 For a clean cut-out against a changed background: trace with `snap`, then
 `"refine": { "radius": 0.003, "contrast": 20, "decontaminate": 60 }`.
 
@@ -155,6 +162,9 @@ Common fields: `id`, `opacity?`, `enabled?`, `note?`. No `mask` or `blend`: `reg
 | `clone`           | `region`, `offset: [dx, dy]` (normalized, to the clone source)        |
 | `inpaint`         | `region`, `provider?`, `model?`, `seed?` (AI object removal)          |
 | `generative-fill` | `region`, `prompt`, `negativePrompt?`, `provider?`, `model?`, `seed?` |
+
+`inpaint` and `generative-fill` need a model provider (Phase 6). Until then `render` and `export`
+skip them with a `not_implemented` warning and leave the region as it is.
 
 `region` is a mask name or an inline shape: `{ "type": "box", "box": [...] }`,
 `{ "type": "polygon", "points": [...] }`, `{ "type": "path", "nodes": [...] }` (pen tool), or `{ "type": "brush", "strokes": [...] }`.

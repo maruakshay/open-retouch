@@ -186,3 +186,31 @@ Adobe's current Photoshop help pages and added what was missing. All changes are
   `quick-selection` (painted strokes that grow to edges, Enhance Edge).
 
 Rejected: a separate `magnetic-lasso` mask type. It is the same outline as a path, plus snapping.
+
+## D23: Phase 1 renderer semantics (2026-12-18)
+
+`@openretouch/core` renders the whole edit file: source → retouch → steps → layers → geometry →
+export, in Float32 linear Rec.2020 (D2–D4). Choices that are costly to change later:
+
+- **Masks see the post-retouch, pre-step image.** Guided refine, snap, Magic Wand and Quick
+  Selection read that image, so tone or color steps never move a selection, and the order of
+  steps never changes a mask.
+- **Mask order:** rasterize (anti-alias) → `radius` (guided filter) → `smooth` → `contrast` →
+  `expand` → `feather` → `invert` → `density`. This matches the schema text "Invert the mask
+  after refine": a positive `expand` grows the selected subject even when its inverse is used.
+  The earlier prototype inverted before `expand`; edits that combine both move by `expand`.
+- **Object-aware** is a multi-scale guided filter (scales 1, ½, ¼), with no ML model.
+  **Smart Radius** uses a narrow radius where the edge is hard and the full radius where it is soft.
+- **Quick Selection** is a geodesic segmentation: painted strokes are foreground, the frame
+  border and `erase` strokes are background, the cost is the color gradient, and each pixel takes
+  the nearer label; then a guided filter refines the edge. It runs at ≤ 1024 px.
+- **Decontaminate Colors** estimates subject (F) and background (B) colors near the edge from
+  masked blurs. A masked step runs on F and is composited over B, so background showing
+  through a soft edge never receives the subject's adjustment (no halo). Amount blends toward
+  the plain result.
+- **Generative retouch** (`inpaint`, `generative-fill`) and AI masks need Phase 5/6 providers.
+  Retouch ops are skipped with a `not_implemented` warning; AI masks are an error because a step
+  without its mask would change the wrong pixels.
+- **Layered PSD** has a base layer (source after retouch) and one layer per step: the step's
+  full-strength result, with the step's mask × opacity as the layer mask, plus one layer for the
+  composited `layers` stack.

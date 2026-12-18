@@ -21,6 +21,7 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "@openretouch/core": "workspace:*",
     "@openretouch/schema": "workspace:*",
     "commander": "^15.1.0"
   },

@@ -7,19 +7,19 @@ and are marked ⚠️.
 
 ## Runtime dependencies (shipped today)
 
-| Package                                         | Used by               | License | Notes                       |
-| ----------------------------------------------- | --------------------- | ------- | --------------------------- |
-| [zod](https://github.com/colinhacks/zod)        | `@openretouch/schema` | MIT     | Schema + JSON Schema export |
-| [commander](https://github.com/tj/commander.js) | `@openretouch/cli`    | MIT     | Argument parsing            |
+| Package                                         | Used by               | License           | Notes                                                              |
+| ----------------------------------------------- | --------------------- | ----------------- | ------------------------------------------------------------------ |
+| [zod](https://github.com/colinhacks/zod)        | `@openretouch/schema` | MIT               | Schema + JSON Schema export                                        |
+| [commander](https://github.com/tj/commander.js) | `@openretouch/cli`    | MIT               | Argument parsing                                                   |
+| [sharp](https://github.com/lovell/sharp)        | `@openretouch/core`   | Apache-2.0        | Decode, ICC, encode (I/O only; all pixel math is ours)             |
+| `@img/sharp-libvips-*` (libvips)                | `@openretouch/core`   | LGPL-3.0-or-later | Prebuilt shared library, dynamically linked by sharp; not modified |
+| [ag-psd](https://github.com/Agamnentzar/ag-psd) | `@openretouch/core`   | MIT               | PSD writing (flat and layered)                                     |
 
 ## Planned runtime dependencies (not installed yet)
 
-| Package                                                      | Phase                               | License           | Unpacked size       | Notes                                                              |
-| ------------------------------------------------------------ | ----------------------------------- | ----------------- | ------------------- | ------------------------------------------------------------------ |
-| [sharp](https://github.com/lovell/sharp)                     | 1                                   | Apache-2.0        | ~1 MB               | Decode, ICC, encode                                                |
-| `@img/sharp-libvips-*` (libvips)                             | 1                                   | LGPL-3.0-or-later | ~18 MB per platform | Prebuilt shared library, dynamically linked by sharp; not modified |
-| [ag-psd](https://github.com/Agamnentzar/ag-psd)              | 4                                   | MIT               | ~5 MB               | Layered PSD writing                                                |
-| [onnxruntime-node](https://github.com/microsoft/onnxruntime) | 5 (optional `@openretouch/ai` only) | MIT               | ~308 MB             | Never part of the core install                                     |
+| Package                                                      | Phase                               | License | Unpacked size | Notes                          |
+| ------------------------------------------------------------ | ----------------------------------- | ------- | ------------- | ------------------------------ |
+| [onnxruntime-node](https://github.com/microsoft/onnxruntime) | 5 (optional `@openretouch/ai` only) | MIT     | ~308 MB       | Never part of the core install |
 
 ## Models (planned, downloaded on demand with checksums)
 

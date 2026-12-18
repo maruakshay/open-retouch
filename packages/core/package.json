@@ -1,0 +1,28 @@
+{
+  "name": "@openretouch/core",
+  "version": "0.0.0",
+  "description": "openretouch render engine: decode, masks, adjustments, layers, geometry and export in linear Rec.2020 Float32.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@openretouch/schema": "workspace:*",
+    "ag-psd": "^34.2.8",
+    "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

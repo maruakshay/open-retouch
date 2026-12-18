@@ -75,7 +75,7 @@ describe('usage errors', () => {
   });
 
   it('reports planned commands as not implemented', async () => {
-    const r = await cli('render', 'examples/basic.json', '--proxy');
+    const r = await cli('inspect', 'examples/basic.json');
     expect(r.code).toBe(2);
     expect(r.json()).toMatchObject({ error: { code: 'not_implemented' } });
   });
@@ -146,5 +146,56 @@ describe('openretouch validate --root', () => {
       file,
     );
     expect(allowed.code).toBe(0);
+  });
+});
+
+describe('openretouch render / export', () => {
+  it('renders a proxy and prints one JSON document', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'openretouch-cli-'));
+    const out = path.join(dir, 'basic.jpg');
+    const r = await cli(
+      'render',
+      example('basic.json'),
+      '--proxy',
+      '400',
+      '--out',
+      out,
+      '--root',
+      repo,
+    );
+    expect(r.code).toBe(0);
+    expect(r.json()).toMatchObject({ ok: true, width: 400, proxy: true, warnings: [] });
+  });
+
+  it('refuses a bad --proxy value with exit 2', async () => {
+    const r = await cli('render', example('basic.json'), '--proxy', 'big', '--root', repo);
+    expect(r.code).toBe(2);
+    expect(r.json()).toMatchObject({ ok: false, error: { code: 'usage' } });
+  });
+
+  it('does not render an invalid file', async () => {
+    const r = await cli('render', example('broken.json'), '--root', repo);
+    expect(r.code).toBe(1);
+    expect(r.json()).toMatchObject({ ok: false });
+  });
+
+  it('exports one format/preset from flags', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'openretouch-cli-'));
+    const r = await cli(
+      'export',
+      example('basic.json'),
+      '--format',
+      'webp',
+      '--preset',
+      'web-2000',
+      '--out',
+      dir,
+      '--root',
+      repo,
+    );
+    expect(r.code).toBe(0);
+    const files = (r.json() as { files: { file: string; format: string }[] }).files;
+    expect(files).toHaveLength(1);
+    expect(files[0]).toMatchObject({ format: 'webp' });
   });
 });

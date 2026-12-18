@@ -13,7 +13,7 @@ remove the trash can in photo 3, export PSD + Instagram JPG"_ — and it edits l
 it writes a declarative **edit file**, renders it, measures the result, and fixes it until it passes.
 
 > **Status: Phase 0.1 (scaffold + schema review fixes).** The edit-file schema, JSON Schema, `validate`, `schema` and `migrate` work.
-> Rendering, inspection, masks, AI and PSD export arrive in the phases below.
+> `render` and `export` work today (all steps, masks, layers, geometry and every export format). Inspection, AI masks and AI retouch arrive in the phases below.
 
 ## Why
 
@@ -100,8 +100,8 @@ Full reference: [docs/edit-file.md](docs/edit-file.md). Design decisions: [docs/
 | ------------------------------------------------------------------------- | ---------- |
 | `openretouch validate <files…> [--no-check-files]`                        | ✅ Phase 0 |
 | `openretouch schema [--out file]`                                         | ✅ Phase 0 |
-| `openretouch render <edit.json> [--proxy] [--out dir]`                    | Phase 1    |
-| `openretouch export <edit.json> [--format …] [--preset …]`                | Phase 1    |
+| `openretouch render <edit.json> [--proxy [px]] [--out file]`              | ✅ Phase 1 |
+| `openretouch export <edit.json> [--format …] [--preset …] [--out dir]`    | ✅ Phase 1 |
 | `openretouch inspect <edit.json\|image> [--compare original] [--crops …]` | Phase 2    |
 | `openretouch models list\|pull\|clear`                                    | Phase 5    |
 | `openretouch batch <look.json> <glob>`                                    | Phase 8    |
@@ -111,18 +111,18 @@ Exit codes: `0` ok, `1` invalid input, `2` usage error. Output is always one JSO
 
 ## Roadmap
 
-| Phase                 | Scope                                                                                                                |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **0 — Scaffold** ✅   | Monorepo, CI, edit-file schema v1, JSON Schema, `validate`                                                           |
-| 1a — Core pipeline    | Decode + ICC → linear Rec.2020 Float32, exposure/contrast/tone/levels/curves/WB, exports + presets, `render --proxy` |
-| 1b — Core ops         | HSL, vibrance, LUT, clarity, sharpen, noise reduction, grain, vignette, geometry                                     |
-| 2 — Inspect           | Metrics JSON, before/after, histograms, auto crops; first draft of the `openretouch-core` agent skill                |
-| 3 — Masks             | Gradient/radial/polygon/pen-path/brush/luminance/color masks, combine, refine, mask previews                         |
-| 4 — Layered PSD       | Render the `layers` stack (image, text, shape, fill, groups, styles); 8/16-bit layered PSD with masks                |
-| 5 — AI infrastructure | Provider interface, model cache, subject + prompted segmentation (ONNX)                                              |
-| 6 — Retouch           | Heal/clone, LaMa inpainting, remote provider (fal.ai), result caching                                                |
-| 7 — Skills            | Senior-editor skills: portrait, product, color grading, landscape, quality checklist                                 |
-| 8 — Release           | Batch with exposure/WB matching, docs, examples gallery, npm release v0.1.0                                          |
+| Phase                     | Scope                                                                                                                |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **0 — Scaffold** ✅       | Monorepo, CI, edit-file schema v1, JSON Schema, `validate`                                                           |
+| **1a — Core pipeline** ✅ | Decode + ICC → linear Rec.2020 Float32, exposure/contrast/tone/levels/curves/WB, exports + presets, `render --proxy` |
+| **1b — Core ops** ✅      | HSL, vibrance, LUT, clarity, sharpen, noise reduction, grain, vignette, geometry                                     |
+| 2 — Inspect               | Metrics JSON, before/after, histograms, auto crops; first draft of the `openretouch-core` agent skill                |
+| 3 — Masks                 | Gradient/radial/polygon/pen-path/brush/luminance/color masks, combine, refine, mask previews                         |
+| 4 — Layered PSD           | Render the `layers` stack (image, text, shape, fill, groups, styles); 8/16-bit layered PSD with masks                |
+| 5 — AI infrastructure     | Provider interface, model cache, subject + prompted segmentation (ONNX)                                              |
+| 6 — Retouch               | Heal/clone, LaMa inpainting, remote provider (fal.ai), result caching                                                |
+| 7 — Skills                | Senior-editor skills: portrait, product, color grading, landscape, quality checklist                                 |
+| 8 — Release               | Batch with exposure/WB matching, docs, examples gallery, npm release v0.1.0                                          |
 
 Later: local web studio with before/after slider, RAW and PSD import, C2PA credentials for generative
 edits, an MCP server wrapper, Rust/WASM hot paths.

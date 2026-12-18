@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Command, CommanderError } from 'commander';
 import { migrateCommand } from './commands/migrate.js';
+import { exportCommand, renderCommand } from './commands/render.js';
 import { schemaCommand } from './commands/schema.js';
 import { validateCommand } from './commands/validate.js';
 import { EXIT, printJson, processIO, type CliIO } from './io.js';
@@ -10,7 +11,7 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 };
 
 /** Commands planned for later phases, listed so agents reading `--help` know the roadmap. */
-const PLANNED = ['render', 'inspect', 'export', 'batch', 'models', 'init'] as const;
+const PLANNED = ['inspect', 'batch', 'models', 'init'] as const;
 
 function buildProgram(io: CliIO, setExit: (code: number) => void): Command {
   const program = new Command()
@@ -67,6 +68,60 @@ function buildProgram(io: CliIO, setExit: (code: number) => void): Command {
     .action(async (file: string, opts: { write?: boolean }) => {
       setExit(await migrateCommand(file, opts, io));
     });
+
+  const rootOpts = (c: Command) =>
+    c
+      .option('--root <dir>', 'project root that referenced files must stay inside (default: cwd)')
+      .option(
+        '--allow-outside-root',
+        'allow references outside the project root (trusted files only)',
+      );
+
+  rootOpts(
+    program
+      .command('render')
+      .description(
+        'Render an edit file to one preview image. Prints {ok, file, width, height, ms, warnings}.',
+      )
+      .argument('<file>', 'edit JSON file')
+      .option('--proxy [longEdge]', 'render a fast proxy (default long edge 1600 px)')
+      .option(
+        '--out <file>',
+        'output image (.jpg .png .webp .avif .tif); default <edit>.render.jpg',
+      ),
+  ).action(
+    async (
+      file: string,
+      opts: { proxy?: string | boolean; out?: string; root?: string; allowOutsideRoot?: boolean },
+    ) => {
+      setExit(await renderCommand(file, opts, io));
+    },
+  );
+
+  rootOpts(
+    program
+      .command('export')
+      .description(
+        'Render at full resolution and write every entry in "exports" (or one from flags).',
+      )
+      .argument('<file>', 'edit JSON file')
+      .option('--format <format>', 'export just this format (jpg png webp avif tiff psd)')
+      .option('--preset <preset>', 'export just this preset (see `schema --list`)')
+      .option('--out <dir>', 'output directory (default: next to the edit file)'),
+  ).action(
+    async (
+      file: string,
+      opts: {
+        format?: string;
+        preset?: string;
+        out?: string;
+        root?: string;
+        allowOutsideRoot?: boolean;
+      },
+    ) => {
+      setExit(await exportCommand(file, opts, io));
+    },
+  );
 
   for (const name of PLANNED) {
     program
