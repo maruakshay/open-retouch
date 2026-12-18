@@ -12,3 +12,4 @@ export {
   sliceNames,
   JSON_SCHEMA_ID,
 } from './json-schema.js';
+export { fileReferences, type FileRef } from './refs.js';

@@ -17,31 +17,32 @@ small schema for one of them (e.g. `exposure`, `heal`, `mask:radial`, `geometry`
 | Boxes and regions | `[x0, y0, x1, y1]` and retouch shapes stay inside the frame (0–1), `x0 < x1`, `y0 < y1`.                                                                       |
 | Lengths           | Fractions of the source image's **long edge** (feather, brush size, clarity radius). Exception: `sharpen.radius` is in full-resolution pixels.                 |
 | Sliders           | −100…100, `0` = no change (Lightroom/ACR vocabulary).                                                                                                          |
-| Ids               | Lowercase, start with a letter, `a-z 0-9 - _`. Unique across `retouch` and `steps`.                                                                            |
+| Ids               | Lowercase, start with a letter, `a-z 0-9 - _`. Unique across `retouch`, `steps` and `layers` (including layer steps).                                          |
 | Strictness        | Unknown keys are errors (typos never silently do nothing).                                                                                                     |
-| Paths             | `source`, `extends`, `lut.file` are relative to the file that declares them, and must stay inside the [project root](#path-policy).                            |
+| Paths             | `source`, `extends`, `lut.file` and layer files are relative to the file that declares them, and must stay inside the [project root](#path-policy).            |
 
 ## Render order
 
 ```
-source ─► retouch (cleanup) ─► steps (tone → color → local → finishing) ─► geometry ─► export (resize, output sharpening, color space)
+source ─► retouch (cleanup) ─► steps (tone → color → local → finishing) ─► layers (bottom → top) ─► geometry ─► export (resize, output sharpening, color space)
 ```
 
 ## Document
 
-| Field        | Type                       | Notes                                                              |
-| ------------ | -------------------------- | ------------------------------------------------------------------ |
-| `version`    | `1`                        | Required. Older versions are [migrated](#versions-and-migrations). |
-| `kind`       | `"edit"` \| `"look"`       | Default `"edit"`. Looks have no `source`.                          |
-| `source`     | string                     | Edits only. Never modified.                                        |
-| `sourceHash` | `"sha256:…"`               | Optional. `validate` warns if the image changed.                   |
-| `extends`    | string                     | Inherit from a look/edit. See [merge rules](#extends).             |
-| `meta`       | `{ title?, description? }` | Free text.                                                         |
-| `masks`      | `{ name: Mask }`           | Named masks referenced by steps and retouch regions.               |
-| `retouch`    | `RetouchStep[]`            | Cleanup applied to the **source** before any steps.                |
-| `steps`      | `Step[]`                   | Adjustments, applied in order.                                     |
-| `geometry`   | `Geometry`                 | Applied after all steps.                                           |
-| `exports`    | `Export[]`                 | Output files.                                                      |
+| Field        | Type                       | Notes                                                                  |
+| ------------ | -------------------------- | ---------------------------------------------------------------------- |
+| `version`    | `1`                        | Required. Older versions are [migrated](#versions-and-migrations).     |
+| `kind`       | `"edit"` \| `"look"`       | Default `"edit"`. Looks have no `source`.                              |
+| `source`     | string                     | Edits only. Never modified.                                            |
+| `sourceHash` | `"sha256:…"`               | Optional. `validate` warns if the image changed.                       |
+| `extends`    | string                     | Inherit from a look/edit. See [merge rules](#extends).                 |
+| `meta`       | `{ title?, description? }` | Free text.                                                             |
+| `masks`      | `{ name: Mask }`           | Named masks referenced by steps and retouch regions.                   |
+| `retouch`    | `RetouchStep[]`            | Cleanup applied to the **source** before any steps.                    |
+| `steps`      | `Step[]`                   | Adjustments, applied in order.                                         |
+| `layers`     | `Layer[]`                  | Composited over the edited photo, bottom → top. See [Layers](#layers). |
+| `geometry`   | `Geometry`                 | Applied after all steps.                                               |
+| `exports`    | `Export[]`                 | Output files.                                                          |
 
 ## Masks
 
@@ -146,6 +147,61 @@ These map to PSD layer blend modes.
 | `grain`              | `amount`, `size?`, `roughness?`, `seed?`                                                                                                          | perceptual |
 | `fill`               | `color` (`#rrggbb`); use with a mask                                                                                                              | linear     |
 
+## Layers
+
+Photoshop-style layers, composited bottom → top over the edited photo (after `steps`, before
+`geometry`). The canvas is the source image frame, so positions use the same normalized coordinates
+as masks, and lengths are fractions of the canvas long edge. Look up one type with
+`openretouch schema layer:<type>`.
+
+| Type         | Photoshop equivalent                              | Fields                                                                                                                                                    |
+| ------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image`      | Placed image / smart object                       | `file`, `crop?`                                                                                                                                           |
+| `text`       | Type tool (point, paragraph, type on path)        | `text`, `font`, `size`, `fontFile?`, `weight?`, `italic?`, `color?`/`gradient?`, `align?`, `tracking?`, `leading?`, `caps?`, `vertical?`, `box?`, `path?` |
+| `shape`      | Rectangle, Ellipse, Polygon/Star, Line, Pen shape | `shape` (`rectangle`, `ellipse`, `polygon`, `line`, `path`), `color?`, `gradient?`, `stroke?` (one of the three is required)                              |
+| `fill`       | Solid color / Gradient / Pattern fill layer       | exactly one of `color`, `gradient`, `pattern`                                                                                                             |
+| `adjustment` | Adjustment layer                                  | `steps` (any step ops); affects everything below it in its stack                                                                                          |
+| `group`      | Group (folder)                                    | `layers`; `blend` defaults to `pass-through`                                                                                                              |
+
+Every layer has `id`, `name?`, `opacity?`, `fill?` (fill opacity; effects stay visible), `blend?`,
+`mask?` (a named mask, used as the layer mask), `clip?` (clipping mask: show only where the layer
+directly below is visible), `enabled?` and `note?`. All types except `fill` and `adjustment` also
+take `transform`, `effects` and their own `steps` (smart filters, applied to that layer only).
+
+**Blend modes** for layers are Photoshop's full set: `normal`, `dissolve`, `darken`, `multiply`,
+`color-burn`, `linear-burn`, `darker-color`, `lighten`, `screen`, `color-dodge`, `linear-dodge`,
+`lighter-color`, `overlay`, `soft-light`, `hard-light`, `vivid-light`, `linear-light`, `pin-light`,
+`hard-mix`, `difference`, `exclusion`, `subtract`, `divide`, `hue`, `saturation`, `color`,
+`luminosity`, plus `pass-through` for groups.
+
+**`transform`** (Free Transform): `at` (where the layer center goes), `scale` (number or `[x, y]`;
+for image layers 1 = fit inside the canvas), `rotate` (degrees, clockwise), `skew` (`[x, y]`
+degrees), `flip` (`horizontal`, `vertical`), or `corners` (four points: Distort/Perspective, which
+overrides the rest).
+
+**`effects`** (layer styles): `dropShadow`, `innerShadow` (`color`, `opacity`, `blend`, `angle`,
+`distance`, `size`, `spread`), `outerGlow`, `innerGlow`, `stroke` (`width`, `color` or `gradient`,
+`position`), `colorOverlay`, `gradientOverlay`, `bevel` (`style`, `depth`, `size`, `angle`,
+`altitude`).
+
+**`Gradient`**: `{ kind?, from, to, stops: [{ at, color, opacity? }] }` with `kind` one of
+`linear` (default), `radial`, `angle`, `reflected`, `diamond`. Stops must be sorted by `at`.
+
+```json
+"layers": [
+  { "id": "sky", "type": "image", "file": "sky.jpg", "mask": "background", "blend": "multiply" },
+  {
+    "id": "title", "type": "text", "text": "GOLDEN HOUR", "font": "Inter", "weight": 800,
+    "size": 0.08, "color": "#ffffff", "transform": { "at": [0.5, 0.12] },
+    "effects": { "dropShadow": { "opacity": 0.6, "distance": 0.004, "size": 0.01 } }
+  }
+]
+```
+
+Validation adds `unknown_layer_type` (with a "did you mean" hint), `clip_without_base` (warning:
+a clipping layer at the bottom of its stack) and reports hidden layers as `disabled_step`
+warnings. Issues inside a layer carry `layerId` (and `stepId` for a layer's steps).
+
 ## Geometry
 
 Applied after all steps, in this order: `rotate` (0\|90\|180\|270) → `flip` `{ horizontal?, vertical? }`
@@ -174,8 +230,8 @@ of that ratio centered in the box is used. Masks always stay in source space.
 
 `"extends": "looks/warm-film.json"` loads that file first, then merges:
 
-- **steps** and **retouch**: an item with the same `id` **replaces** the inherited one in place; new ids
-  are appended. To make an inherited step weaker, redefine it with the same id and a lower `opacity`.
+- **steps**, **retouch** and **layers**: an item with the same `id` **replaces** the inherited one in place; new ids
+  are appended (layers are matched at the top level of the stack). To make an inherited step weaker, redefine it with the same id and a lower `opacity`.
 - **masks**: merged by name; the child wins.
 - **geometry**, **exports**, **meta**: inherited only if the child omits them.
 - Chains are allowed (look → look → edit); cycles are errors.

@@ -21,7 +21,9 @@ export type IssueCode =
   | 'no_effect'
   | 'disabled_step'
   | 'no_exports'
-  | 'image_specific_in_look';
+  | 'image_specific_in_look'
+  | 'unknown_layer_type'
+  | 'clip_without_base';
 
 export type Severity = 'error' | 'warning';
 
@@ -39,6 +41,8 @@ export interface Issue {
   stepId?: string;
   /** Name of the mask the issue is about. */
   maskName?: string;
+  /** Id of the (innermost) layer the issue is about. */
+  layerId?: string;
 }
 
 export function formatPath(path: readonly PropertyKey[]): string {

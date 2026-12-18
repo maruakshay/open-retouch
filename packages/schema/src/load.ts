@@ -7,6 +7,7 @@ import { mergeDocuments } from './merge.js';
 import { migrate } from './migrate.js';
 import type { EditDocument } from './schema.js';
 import { checkSemantics, parseDocument } from './validate.js';
+import { fileReferences } from './refs.js';
 
 export interface LoadOptions {
   /** Check that source, LUT and extended files exist, and verify sourceHash. Default true. */
@@ -75,17 +76,13 @@ async function insideRoot(root: string, target: string): Promise<boolean> {
   }
 }
 
-/** Rewrite LUT paths declared in `fromDir` so they are relative to `toDir`. */
+/** Rewrite every referenced file declared in `fromDir` so it is relative to `toDir`. */
 function rebasePaths<T extends EditDocument>(doc: T, fromDir: string, toDir: string): T {
-  if (fromDir === toDir || !doc.steps) return doc;
-  return {
-    ...doc,
-    steps: doc.steps.map((s) =>
-      s.op === 'lut'
-        ? { ...s, file: toPosix(path.relative(toDir, path.resolve(fromDir, s.file))) }
-        : s,
-    ),
-  };
+  if (fromDir === toDir) return doc;
+  const copy = structuredClone(doc);
+  for (const ref of fileReferences(copy))
+    ref.set(toPosix(path.relative(toDir, path.resolve(fromDir, ref.file))));
+  return copy;
 }
 
 /**
@@ -262,20 +259,23 @@ export async function loadEditFile(file: string, options: LoadOptions = {}): Pro
   out.kind = doc.kind === 'look' ? 'look' : 'edit';
   if (doc.kind !== 'look') out.sourcePath = await checkSource(doc.source, doc.sourceHash);
 
-  for (const [i, step] of (doc.steps ?? []).entries()) {
-    if (step.op !== 'lut') continue;
-    const lut = path.resolve(rootDir, step.file);
-    const escape = await outsideRoot(lut, `steps[${i}].file`, 'LUT');
+  for (const ref of fileReferences(doc)) {
+    const abs = path.resolve(rootDir, ref.file);
+    const ids = {
+      ...(ref.stepId ? { stepId: ref.stepId } : {}),
+      ...(ref.layerId ? { layerId: ref.layerId } : {}),
+    };
+    const escape = await outsideRoot(abs, ref.path, ref.what);
     if (escape) {
-      errors.push({ ...escape, stepId: step.id });
-    } else if (checkFiles && !(await exists(lut))) {
+      errors.push({ ...escape, ...ids });
+    } else if (checkFiles && !(await exists(abs))) {
       errors.push({
         severity: 'error',
         code: 'file_not_found',
-        path: `steps[${i}].file`,
-        stepId: step.id,
-        message: `LUT not found: ${rel(lut)}`,
-        hint: 'LUT paths are relative to the file that declares the step.',
+        path: ref.path,
+        ...ids,
+        message: `${ref.what} not found: ${rel(abs)}`,
+        hint: 'Paths are relative to the file that declares them.',
       });
     }
   }

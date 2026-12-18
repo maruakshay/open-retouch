@@ -732,6 +732,354 @@ export const Step = named(
 );
 
 // ---------------------------------------------------------------------------
+// Layers (Photoshop-style compositing, applied after steps, before geometry)
+// ---------------------------------------------------------------------------
+//
+// The canvas is the source image frame. Layers are composited bottom → top in array order.
+// Positions and sizes use the same units as masks: normalized canvas coordinates, lengths as
+// fractions of the canvas long edge.
+
+/** Photoshop's layer blend modes (a superset of step blend modes). */
+export const LAYER_BLEND_MODES = [
+  'normal',
+  'dissolve',
+  'darken',
+  'multiply',
+  'color-burn',
+  'linear-burn',
+  'darker-color',
+  'lighten',
+  'screen',
+  'color-dodge',
+  'linear-dodge',
+  'lighter-color',
+  'overlay',
+  'soft-light',
+  'hard-light',
+  'vivid-light',
+  'linear-light',
+  'pin-light',
+  'hard-mix',
+  'difference',
+  'exclusion',
+  'subtract',
+  'divide',
+  'hue',
+  'saturation',
+  'color',
+  'luminosity',
+] as const;
+
+const Length = z.number().min(0).max(4);
+const Angle = z.number().min(-360).max(360);
+const FilePath = z.string().min(1);
+
+export const GradientStop = z.strictObject({
+  at: Unit.describe('Position along the gradient, 0–1.'),
+  color: HexColor,
+  opacity: Unit.describe('Stop opacity (default 1).').optional(),
+});
+
+export const Gradient = named(
+  z
+    .strictObject({
+      kind: z
+        .enum(['linear', 'radial', 'angle', 'reflected', 'diamond'])
+        .describe('Gradient shape (default linear).')
+        .optional(),
+      from: MPoint.describe('Start point (first stop).'),
+      to: MPoint.describe('End point (last stop).'),
+      stops: z.array(GradientStop).min(2).max(32),
+    })
+    .refine((g) => g.stops.every((st, i) => i === 0 || st.at >= (g.stops[i - 1]?.at ?? 0)), {
+      message: 'gradient stops must be sorted by "at"',
+      path: ['stops'],
+    }),
+  'Gradient',
+);
+named(GradientStop, 'GradientStop');
+
+export const Transform = named(
+  z
+    .strictObject({
+      at: MPoint.describe(
+        'Where the layer center goes on the canvas (default: canvas center).',
+      ).optional(),
+      scale: z
+        .union([
+          z.number().min(0.001).max(100),
+          z.tuple([z.number().min(0.001).max(100), z.number().min(0.001).max(100)]),
+        ])
+        .describe('Scale factor, or [x, y]. For image layers 1 = fit inside the canvas.')
+        .optional(),
+      rotate: Angle.describe('Rotation in degrees, clockwise.').optional(),
+      skew: z
+        .tuple([z.number().min(-89).max(89), z.number().min(-89).max(89)])
+        .describe('Skew [x, y] in degrees.')
+        .optional(),
+      flip: z
+        .strictObject({ horizontal: z.boolean().optional(), vertical: z.boolean().optional() })
+        .optional(),
+      corners: z
+        .tuple([MPoint, MPoint, MPoint, MPoint])
+        .describe(
+          'Free Transform › Distort/Perspective: where the layer corners go (top-left, top-right, bottom-right, bottom-left). Overrides at/scale/rotate/skew.',
+        )
+        .optional(),
+    })
+    .describe('Free Transform. Applied in order: scale → skew → rotate → move to "at".'),
+  'Transform',
+);
+
+const shadowEffect = z.strictObject({
+  color: HexColor.optional(),
+  opacity: Unit.optional(),
+  blend: z.enum(LAYER_BLEND_MODES).optional(),
+  angle: Angle.describe('Light angle in degrees (default 120).').optional(),
+  distance: Length.describe('Offset, fraction of the canvas long edge.').optional(),
+  size: Length.describe('Blur size, fraction of the canvas long edge.').optional(),
+  spread: z.number().min(0).max(100).describe('Choke/spread in percent.').optional(),
+});
+const glowEffect = z.strictObject({
+  color: HexColor.optional(),
+  opacity: Unit.optional(),
+  blend: z.enum(LAYER_BLEND_MODES).optional(),
+  size: Length.optional(),
+  spread: z.number().min(0).max(100).optional(),
+});
+
+export const LayerEffects = named(
+  z
+    .strictObject({
+      dropShadow: shadowEffect.optional(),
+      innerShadow: shadowEffect.optional(),
+      outerGlow: glowEffect.optional(),
+      innerGlow: glowEffect.optional(),
+      stroke: z
+        .strictObject({
+          width: Length.describe('Stroke width, fraction of the canvas long edge.'),
+          color: HexColor.optional(),
+          gradient: Gradient.optional(),
+          position: z.enum(['outside', 'inside', 'center']).optional(),
+          opacity: Unit.optional(),
+        })
+        .optional(),
+      colorOverlay: z
+        .strictObject({
+          color: HexColor,
+          opacity: Unit.optional(),
+          blend: z.enum(LAYER_BLEND_MODES).optional(),
+        })
+        .optional(),
+      gradientOverlay: z
+        .strictObject({
+          gradient: Gradient,
+          opacity: Unit.optional(),
+          blend: z.enum(LAYER_BLEND_MODES).optional(),
+        })
+        .optional(),
+      bevel: z
+        .strictObject({
+          style: z.enum(['inner', 'outer', 'emboss', 'pillow']).optional(),
+          depth: z.number().min(1).max(1000).describe('Percent (default 100).').optional(),
+          size: Length.optional(),
+          angle: Angle.optional(),
+          altitude: z.number().min(0).max(90).optional(),
+        })
+        .optional(),
+    })
+    .describe('Layer styles (Photoshop "fx").'),
+  'LayerEffects',
+);
+
+const layerBase = {
+  id: named(Id.describe('Stable, unique id (shared namespace with steps and retouch).'), 'LayerId'),
+  name: z
+    .string()
+    .max(200)
+    .describe('Display name (PSD layer name). Defaults to the id.')
+    .optional(),
+  opacity: Unit.describe('Layer opacity, 0–1 (default 1).').optional(),
+  fill: Unit.describe(
+    'Fill opacity: like opacity, but layer effects stay fully visible (default 1).',
+  ).optional(),
+  blend: z.enum(LAYER_BLEND_MODES).describe('Layer blend mode (default normal).').optional(),
+  mask: Id.describe('Layer mask: name of a mask in "masks" (canvas space).').optional(),
+  clip: z
+    .boolean()
+    .describe('Clipping mask: only show where the layer directly below is visible.')
+    .optional(),
+  enabled: z.boolean().describe('Set false to hide the layer without deleting it.').optional(),
+  note: z.string().max(500).optional(),
+};
+
+const pixelLayer = {
+  ...layerBase,
+  transform: Transform.optional(),
+  effects: LayerEffects.optional(),
+  steps: z
+    .array(Step)
+    .describe('Adjustments applied to this layer only (smart filters / clipped adjustments).')
+    .optional(),
+};
+
+const ImageLayer = z.strictObject({
+  type: z.literal('image'),
+  file: FilePath.describe('Image to place (relative to this file). Never modified.'),
+  crop: NBox.describe('Use only this part of the placed image.').optional(),
+  ...pixelLayer,
+});
+
+const TextLayer = z.strictObject({
+  type: z.literal('text'),
+  text: z.string().min(1).max(10000).describe('Text; "\n" starts a new line.'),
+  font: z.string().min(1).describe('Font family, e.g. "Inter".'),
+  fontFile: FilePath.describe(
+    'Optional .ttf/.otf/.woff2 to use instead of an installed font.',
+  ).optional(),
+  weight: z.number().int().min(100).max(900).describe('100–900 (default 400).').optional(),
+  italic: z.boolean().optional(),
+  size: z.number().min(0.001).max(2).describe('Font size, fraction of the canvas long edge.'),
+  color: HexColor.optional(),
+  gradient: Gradient.describe('Fill the text with a gradient instead of a color.').optional(),
+  align: z.enum(['left', 'center', 'right', 'justify']).optional(),
+  tracking: z
+    .number()
+    .min(-1000)
+    .max(10000)
+    .describe('Letter spacing in 1/1000 em (Photoshop units).')
+    .optional(),
+  leading: z
+    .number()
+    .min(0.5)
+    .max(5)
+    .describe('Line height as a multiple of the size (default 1.2).')
+    .optional(),
+  caps: z.enum(['none', 'all-caps', 'small-caps']).optional(),
+  vertical: z.boolean().describe('Vertical type.').optional(),
+  box: NBox.describe(
+    'Paragraph text: wrap inside this box. Omit for point text placed at transform.at.',
+  ).optional(),
+  path: z.array(PathNode).min(2).describe('Type on a path (pen-tool anchors).').optional(),
+  ...pixelLayer,
+});
+
+const ShapeGeometry = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('rectangle'),
+    box: NBox,
+    radius: Length.describe('Corner radius.').optional(),
+  }),
+  z.strictObject({ kind: z.literal('ellipse'), box: NBox }),
+  z.strictObject({
+    kind: z.literal('polygon'),
+    center: MPoint,
+    radius: Length,
+    sides: z.number().int().min(3).max(100),
+    star: z
+      .number()
+      .min(1)
+      .max(99)
+      .describe('Star indent in percent (omit for a plain polygon).')
+      .optional(),
+    rotate: Angle.optional(),
+  }),
+  z.strictObject({ kind: z.literal('line'), from: MPoint, to: MPoint }),
+  z.strictObject({ kind: z.literal('path'), nodes: z.array(PathNode).min(2) }),
+]);
+
+const ShapeLayer = z
+  .strictObject({
+    type: z.literal('shape'),
+    shape: named(ShapeGeometry, 'ShapeGeometry'),
+    color: HexColor.describe('Fill color.').optional(),
+    gradient: Gradient.describe('Fill gradient.').optional(),
+    stroke: z
+      .strictObject({
+        width: Length,
+        color: HexColor.optional(),
+        position: z.enum(['inside', 'center', 'outside']).optional(),
+        dash: z.array(Length).max(8).optional(),
+        cap: z.enum(['butt', 'round', 'square']).optional(),
+        join: z.enum(['miter', 'round', 'bevel']).optional(),
+      })
+      .optional(),
+    ...pixelLayer,
+  })
+  .refine((l) => l.color !== undefined || l.gradient !== undefined || l.stroke !== undefined, {
+    message: 'a shape needs "color", "gradient" or "stroke" to be visible',
+  });
+
+const FillLayer = z
+  .strictObject({
+    type: z.literal('fill'),
+    color: HexColor.optional(),
+    gradient: Gradient.optional(),
+    pattern: z
+      .strictObject({
+        file: FilePath,
+        scale: z.number().min(0.01).max(100).optional(),
+        angle: Angle.optional(),
+      })
+      .optional(),
+    ...layerBase,
+    effects: LayerEffects.optional(),
+  })
+  .refine((l) => [l.color, l.gradient, l.pattern].filter((v) => v !== undefined).length === 1, {
+    message: 'a fill layer needs exactly one of "color", "gradient" or "pattern"',
+  });
+
+const AdjustmentLayer = z.strictObject({
+  type: z.literal('adjustment'),
+  steps: z
+    .array(Step)
+    .min(1)
+    .describe('Adjustments applied to everything below this layer (in this group).'),
+  ...layerBase,
+});
+
+type LayerInput =
+  | z.input<typeof ImageLayer>
+  | z.input<typeof TextLayer>
+  | z.input<typeof ShapeLayer>
+  | z.input<typeof FillLayer>
+  | z.input<typeof AdjustmentLayer>
+  | (Omit<z.input<typeof ImageLayer>, 'type' | 'file' | 'crop' | 'blend'> & {
+      type: 'group';
+      layers: LayerInput[];
+      blend?: (typeof LAYER_BLEND_MODES)[number] | 'pass-through';
+    });
+
+const GroupLayer: z.ZodType<Extract<LayerInput, { type: 'group' }>> = z.strictObject({
+  type: z.literal('group'),
+  layers: z.array(z.lazy(() => Layer)).describe('Child layers, bottom → top.'),
+  ...pixelLayer,
+  blend: z
+    .enum([...LAYER_BLEND_MODES, 'pass-through'])
+    .describe('Group blend mode (default pass-through: children blend with what is below).')
+    .optional(),
+});
+
+export const LAYER_SCHEMAS = {
+  image: ImageLayer,
+  text: TextLayer,
+  shape: ShapeLayer,
+  fill: FillLayer,
+  adjustment: AdjustmentLayer,
+  group: GroupLayer,
+} as const;
+
+for (const [type, schema] of Object.entries(LAYER_SCHEMAS)) named(schema, `${pascal(type)}Layer`);
+
+export type LayerType = keyof typeof LAYER_SCHEMAS;
+export const LAYER_TYPES = Object.keys(LAYER_SCHEMAS) as LayerType[];
+
+export const Layer: z.ZodType<LayerInput> = named(
+  z.union([ImageLayer, TextLayer, ShapeLayer, FillLayer, AdjustmentLayer, GroupLayer]),
+  'Layer',
+);
+
+// ---------------------------------------------------------------------------
 // Geometry (applied after all steps)
 // ---------------------------------------------------------------------------
 
@@ -932,6 +1280,12 @@ const documentBase = {
     .array(Step)
     .describe('Ordered adjustments: global tone → color → local → finishing.')
     .optional(),
+  layers: z
+    .array(Layer)
+    .describe(
+      'Photoshop-style layers composited bottom → top over the edited photo, after steps and before geometry: image, text, shape, fill, adjustment and group layers.',
+    )
+    .optional(),
   geometry: Geometry.optional(),
   exports: z.array(Export).optional(),
 };
@@ -966,6 +1320,7 @@ export type Step = z.infer<typeof Step>;
 export type RetouchStep = z.infer<typeof RetouchStep>;
 export type Region = z.infer<typeof Region>;
 export type Geometry = z.infer<typeof Geometry>;
+export type Layer = LayerInput;
 export type Export = z.infer<typeof Export>;
 export type EditFile = z.infer<typeof EditFile>;
 export type LookFile = z.infer<typeof LookFile>;

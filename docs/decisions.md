@@ -140,3 +140,28 @@ as a mask and as an inline retouch region. This is how retouchers cut precise se
 (Photoshop's Pen tool), it maps 1:1 to PSD vector masks for Phase 4, and it is easier for an agent
 to refine than a dense polygon. Additive within schema v1 (new mask type). Rejected: an SVG path
 string (`d`), because it cannot be validated field by field and errors could not point to a node.
+
+## D21: Layers in schema v1 (2026-12-18, user choice)
+
+Goal: Photoshop parity from the command line. Steps alone cannot place another image, set type,
+draw shapes or apply layer styles. Added an optional top-level `layers` stack, composited bottom →
+top after `steps` and before `geometry`. Types: `image`, `text`, `shape`, `fill`, `adjustment` and
+`group`. Each type has an id, opacity, fill opacity, blend mode (Photoshop's 27 modes, plus
+`pass-through` for groups), a named mask, a clipping flag and an `enabled` flag. Pixel layers
+also have a Free Transform, layer styles (`effects`) and their own `steps` (smart filters).
+
+Why this model:
+
+- It is additive. Every existing file stays valid, and today's `steps` remain the adjustments on
+  the base photo.
+- It maps 1:1 to PSD layers for Phase 4.
+- Ids share one namespace with steps and retouch, so agents can still target anything by id.
+
+Rejected:
+
+- A full rewrite where the photo becomes one layer among others. That is a breaking change for
+  little gain.
+- A separate compositing file. It splits one edit across two files.
+
+Layer files (images, fonts, patterns) follow the same project-root policy and `extends` rebasing as
+LUTs.

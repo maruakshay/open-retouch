@@ -1,4 +1,5 @@
 import path from 'node:path';
+import type { Layer } from '@openretouch/schema';
 import { loadEditFile, type LoadResult } from '@openretouch/schema/node';
 import { EXIT, printJson, type CliIO } from '../io.js';
 
@@ -7,6 +8,14 @@ export interface ValidateOptions {
   root?: string;
   allowOutsideRoot?: boolean;
 }
+
+/** `id:type`, with a group's children nested as `group(child, child)`. */
+const layerSummary = (layers: readonly Layer[] = []): string[] =>
+  layers.map((l) =>
+    l.type === 'group'
+      ? `${l.id}:group(${layerSummary(l.layers).join(', ')})`
+      : `${l.id}:${l.type}`,
+  );
 
 const rel = (p: string) => path.relative(process.cwd(), p).split(path.sep).join('/') || '.';
 
@@ -24,6 +33,7 @@ export function summarize(r: LoadResult) {
             masks: Object.keys(doc.masks ?? {}),
             retouch: (doc.retouch ?? []).map((s) => `${s.id}:${s.op}`),
             steps: (doc.steps ?? []).map((s) => `${s.id}:${s.op}`),
+            ...(doc.layers?.length ? { layers: layerSummary(doc.layers) } : {}),
             exports: (doc.exports ?? []).map((e) =>
               e.preset ? `${e.format}:${e.preset}` : e.format,
             ),

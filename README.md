@@ -118,7 +118,7 @@ Exit codes: `0` ok, `1` invalid input, `2` usage error. Output is always one JSO
 | 1b — Core ops         | HSL, vibrance, LUT, clarity, sharpen, noise reduction, grain, vignette, geometry                                     |
 | 2 — Inspect           | Metrics JSON, before/after, histograms, auto crops; first draft of the `openretouch-core` agent skill                |
 | 3 — Masks             | Gradient/radial/polygon/pen-path/brush/luminance/color masks, combine, refine, mask previews                         |
-| 4 — Layered PSD       | 8/16-bit PSD with step layers, layer masks, optional live adjustment layers                                          |
+| 4 — Layered PSD       | Render the `layers` stack (image, text, shape, fill, groups, styles); 8/16-bit layered PSD with masks                |
 | 5 — AI infrastructure | Provider interface, model cache, subject + prompted segmentation (ONNX)                                              |
 | 6 — Retouch           | Heal/clone, LaMa inpainting, remote provider (fal.ai), result caching                                                |
 | 7 — Skills            | Senior-editor skills: portrait, product, color grading, landscape, quality checklist                                 |

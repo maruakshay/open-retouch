@@ -74,6 +74,13 @@
           },
           "description": "Ordered adjustments: global tone → color → local → finishing."
         },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Layer"
+          },
+          "description": "Photoshop-style layers composited bottom → top over the edited photo, after steps and before geometry: image, text, shape, fill, adjustment and group layers."
+        },
         "geometry": {
           "$ref": "#/$defs/Geometry"
         },
@@ -150,6 +157,13 @@
             "$ref": "#/$defs/Step"
           },
           "description": "Ordered adjustments: global tone → color → local → finishing."
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Layer"
+          },
+          "description": "Photoshop-style layers composited bottom → top over the edited photo, after steps and before geometry: image, text, shape, fill, adjustment and group layers."
         },
         "geometry": {
           "$ref": "#/$defs/Geometry"
@@ -2292,6 +2306,1503 @@
       "required": [
         "op",
         "color",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "Layer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ImageLayer"
+        },
+        {
+          "$ref": "#/$defs/TextLayer"
+        },
+        {
+          "$ref": "#/$defs/ShapeLayer"
+        },
+        {
+          "$ref": "#/$defs/FillLayer"
+        },
+        {
+          "$ref": "#/$defs/AdjustmentLayer"
+        },
+        {
+          "$ref": "#/$defs/GroupLayer"
+        }
+      ]
+    },
+    "ImageLayer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "image"
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Image to place (relative to this file). Never modified."
+        },
+        "crop": {
+          "description": "Use only this part of the placed image.",
+          "$ref": "#/$defs/NBox"
+        },
+        "id": {
+          "$ref": "#/$defs/LayerId"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Display name (PSD layer name). Defaults to the id."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Layer opacity, 0–1 (default 1)."
+        },
+        "fill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fill opacity: like opacity, but layer effects stay fully visible (default 1)."
+        },
+        "blend": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "dissolve",
+            "darken",
+            "multiply",
+            "color-burn",
+            "linear-burn",
+            "darker-color",
+            "lighten",
+            "screen",
+            "color-dodge",
+            "linear-dodge",
+            "lighter-color",
+            "overlay",
+            "soft-light",
+            "hard-light",
+            "vivid-light",
+            "linear-light",
+            "pin-light",
+            "hard-mix",
+            "difference",
+            "exclusion",
+            "subtract",
+            "divide",
+            "hue",
+            "saturation",
+            "color",
+            "luminosity"
+          ],
+          "description": "Layer blend mode (default normal)."
+        },
+        "mask": {
+          "description": "Layer mask: name of a mask in \"masks\" (canvas space).",
+          "$ref": "#/$defs/Id"
+        },
+        "clip": {
+          "type": "boolean",
+          "description": "Clipping mask: only show where the layer directly below is visible."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Set false to hide the layer without deleting it."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "transform": {
+          "$ref": "#/$defs/Transform"
+        },
+        "effects": {
+          "$ref": "#/$defs/LayerEffects"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "Adjustments applied to this layer only (smart filters / clipped adjustments)."
+        }
+      },
+      "required": [
+        "type",
+        "file",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "LayerId": {
+      "description": "Stable, unique id (shared namespace with steps and retouch).",
+      "$ref": "#/$defs/Id"
+    },
+    "Transform": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "Where the layer center goes on the canvas (default: canvas center).",
+          "$ref": "#/$defs/MPoint"
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 100
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 100
+                },
+                {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 100
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ],
+          "description": "Scale factor, or [x, y]. For image layers 1 = fit inside the canvas."
+        },
+        "rotate": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "description": "Rotation in degrees, clockwise."
+        },
+        "skew": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -89,
+              "maximum": 89
+            },
+            {
+              "type": "number",
+              "minimum": -89,
+              "maximum": 89
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Skew [x, y] in degrees."
+        },
+        "flip": {
+          "type": "object",
+          "properties": {
+            "horizontal": {
+              "type": "boolean"
+            },
+            "vertical": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "corners": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/MPoint"
+            },
+            {
+              "$ref": "#/$defs/MPoint"
+            },
+            {
+              "$ref": "#/$defs/MPoint"
+            },
+            {
+              "$ref": "#/$defs/MPoint"
+            }
+          ],
+          "items": false,
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Free Transform › Distort/Perspective: where the layer corners go (top-left, top-right, bottom-right, bottom-left). Overrides at/scale/rotate/skew."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Free Transform. Applied in order: scale → skew → rotate → move to \"at\"."
+    },
+    "LayerEffects": {
+      "type": "object",
+      "properties": {
+        "dropShadow": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "$ref": "#/$defs/HexColor"
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "blend": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "dissolve",
+                "darken",
+                "multiply",
+                "color-burn",
+                "linear-burn",
+                "darker-color",
+                "lighten",
+                "screen",
+                "color-dodge",
+                "linear-dodge",
+                "lighter-color",
+                "overlay",
+                "soft-light",
+                "hard-light",
+                "vivid-light",
+                "linear-light",
+                "pin-light",
+                "hard-mix",
+                "difference",
+                "exclusion",
+                "subtract",
+                "divide",
+                "hue",
+                "saturation",
+                "color",
+                "luminosity"
+              ]
+            },
+            "angle": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360,
+              "description": "Light angle in degrees (default 120)."
+            },
+            "distance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "Offset, fraction of the canvas long edge."
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "Blur size, fraction of the canvas long edge."
+            },
+            "spread": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Choke/spread in percent."
+            }
+          },
+          "additionalProperties": false
+        },
+        "innerShadow": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "$ref": "#/$defs/HexColor"
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "blend": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "dissolve",
+                "darken",
+                "multiply",
+                "color-burn",
+                "linear-burn",
+                "darker-color",
+                "lighten",
+                "screen",
+                "color-dodge",
+                "linear-dodge",
+                "lighter-color",
+                "overlay",
+                "soft-light",
+                "hard-light",
+                "vivid-light",
+                "linear-light",
+                "pin-light",
+                "hard-mix",
+                "difference",
+                "exclusion",
+                "subtract",
+                "divide",
+                "hue",
+                "saturation",
+                "color",
+                "luminosity"
+              ]
+            },
+            "angle": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360,
+              "description": "Light angle in degrees (default 120)."
+            },
+            "distance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "Offset, fraction of the canvas long edge."
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "Blur size, fraction of the canvas long edge."
+            },
+            "spread": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Choke/spread in percent."
+            }
+          },
+          "additionalProperties": false
+        },
+        "outerGlow": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "$ref": "#/$defs/HexColor"
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "blend": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "dissolve",
+                "darken",
+                "multiply",
+                "color-burn",
+                "linear-burn",
+                "darker-color",
+                "lighten",
+                "screen",
+                "color-dodge",
+                "linear-dodge",
+                "lighter-color",
+                "overlay",
+                "soft-light",
+                "hard-light",
+                "vivid-light",
+                "linear-light",
+                "pin-light",
+                "hard-mix",
+                "difference",
+                "exclusion",
+                "subtract",
+                "divide",
+                "hue",
+                "saturation",
+                "color",
+                "luminosity"
+              ]
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "spread": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "innerGlow": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "$ref": "#/$defs/HexColor"
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "blend": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "dissolve",
+                "darken",
+                "multiply",
+                "color-burn",
+                "linear-burn",
+                "darker-color",
+                "lighten",
+                "screen",
+                "color-dodge",
+                "linear-dodge",
+                "lighter-color",
+                "overlay",
+                "soft-light",
+                "hard-light",
+                "vivid-light",
+                "linear-light",
+                "pin-light",
+                "hard-mix",
+                "difference",
+                "exclusion",
+                "subtract",
+                "divide",
+                "hue",
+                "saturation",
+                "color",
+                "luminosity"
+              ]
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "spread": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "stroke": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "Stroke width, fraction of the canvas long edge."
+            },
+            "color": {
+              "$ref": "#/$defs/HexColor"
+            },
+            "gradient": {
+              "$ref": "#/$defs/Gradient"
+            },
+            "position": {
+              "type": "string",
+              "enum": [
+                "outside",
+                "inside",
+                "center"
+              ]
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "width"
+          ],
+          "additionalProperties": false
+        },
+        "colorOverlay": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "$ref": "#/$defs/HexColor"
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "blend": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "dissolve",
+                "darken",
+                "multiply",
+                "color-burn",
+                "linear-burn",
+                "darker-color",
+                "lighten",
+                "screen",
+                "color-dodge",
+                "linear-dodge",
+                "lighter-color",
+                "overlay",
+                "soft-light",
+                "hard-light",
+                "vivid-light",
+                "linear-light",
+                "pin-light",
+                "hard-mix",
+                "difference",
+                "exclusion",
+                "subtract",
+                "divide",
+                "hue",
+                "saturation",
+                "color",
+                "luminosity"
+              ]
+            }
+          },
+          "required": [
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "gradientOverlay": {
+          "type": "object",
+          "properties": {
+            "gradient": {
+              "$ref": "#/$defs/Gradient"
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "blend": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "dissolve",
+                "darken",
+                "multiply",
+                "color-burn",
+                "linear-burn",
+                "darker-color",
+                "lighten",
+                "screen",
+                "color-dodge",
+                "linear-dodge",
+                "lighter-color",
+                "overlay",
+                "soft-light",
+                "hard-light",
+                "vivid-light",
+                "linear-light",
+                "pin-light",
+                "hard-mix",
+                "difference",
+                "exclusion",
+                "subtract",
+                "divide",
+                "hue",
+                "saturation",
+                "color",
+                "luminosity"
+              ]
+            }
+          },
+          "required": [
+            "gradient"
+          ],
+          "additionalProperties": false
+        },
+        "bevel": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "inner",
+                "outer",
+                "emboss",
+                "pillow"
+              ]
+            },
+            "depth": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "Percent (default 100)."
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "angle": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            "altitude": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 90
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "Layer styles (Photoshop \"fx\")."
+    },
+    "Gradient": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "linear",
+            "radial",
+            "angle",
+            "reflected",
+            "diamond"
+          ],
+          "description": "Gradient shape (default linear)."
+        },
+        "from": {
+          "description": "Start point (first stop).",
+          "$ref": "#/$defs/MPoint"
+        },
+        "to": {
+          "description": "End point (last stop).",
+          "$ref": "#/$defs/MPoint"
+        },
+        "stops": {
+          "minItems": 2,
+          "maxItems": 32,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GradientStop"
+          }
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "stops"
+      ],
+      "additionalProperties": false
+    },
+    "GradientStop": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Position along the gradient, 0–1."
+        },
+        "color": {
+          "$ref": "#/$defs/HexColor"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Stop opacity (default 1)."
+        }
+      },
+      "required": [
+        "at",
+        "color"
+      ],
+      "additionalProperties": false
+    },
+    "TextLayer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "text"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000,
+          "description": "Text; \"\n\" starts a new line."
+        },
+        "font": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Font family, e.g. \"Inter\"."
+        },
+        "fontFile": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional .ttf/.otf/.woff2 to use instead of an installed font."
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "100–900 (default 400)."
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "size": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 2,
+          "description": "Font size, fraction of the canvas long edge."
+        },
+        "color": {
+          "$ref": "#/$defs/HexColor"
+        },
+        "gradient": {
+          "description": "Fill the text with a gradient instead of a color.",
+          "$ref": "#/$defs/Gradient"
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right",
+            "justify"
+          ]
+        },
+        "tracking": {
+          "type": "number",
+          "minimum": -1000,
+          "maximum": 10000,
+          "description": "Letter spacing in 1/1000 em (Photoshop units)."
+        },
+        "leading": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5,
+          "description": "Line height as a multiple of the size (default 1.2)."
+        },
+        "caps": {
+          "type": "string",
+          "enum": [
+            "none",
+            "all-caps",
+            "small-caps"
+          ]
+        },
+        "vertical": {
+          "type": "boolean",
+          "description": "Vertical type."
+        },
+        "box": {
+          "description": "Paragraph text: wrap inside this box. Omit for point text placed at transform.at.",
+          "$ref": "#/$defs/NBox"
+        },
+        "path": {
+          "minItems": 2,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathNode"
+          },
+          "description": "Type on a path (pen-tool anchors)."
+        },
+        "id": {
+          "$ref": "#/$defs/LayerId"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Display name (PSD layer name). Defaults to the id."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Layer opacity, 0–1 (default 1)."
+        },
+        "fill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fill opacity: like opacity, but layer effects stay fully visible (default 1)."
+        },
+        "blend": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "dissolve",
+            "darken",
+            "multiply",
+            "color-burn",
+            "linear-burn",
+            "darker-color",
+            "lighten",
+            "screen",
+            "color-dodge",
+            "linear-dodge",
+            "lighter-color",
+            "overlay",
+            "soft-light",
+            "hard-light",
+            "vivid-light",
+            "linear-light",
+            "pin-light",
+            "hard-mix",
+            "difference",
+            "exclusion",
+            "subtract",
+            "divide",
+            "hue",
+            "saturation",
+            "color",
+            "luminosity"
+          ],
+          "description": "Layer blend mode (default normal)."
+        },
+        "mask": {
+          "description": "Layer mask: name of a mask in \"masks\" (canvas space).",
+          "$ref": "#/$defs/Id"
+        },
+        "clip": {
+          "type": "boolean",
+          "description": "Clipping mask: only show where the layer directly below is visible."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Set false to hide the layer without deleting it."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "transform": {
+          "$ref": "#/$defs/Transform"
+        },
+        "effects": {
+          "$ref": "#/$defs/LayerEffects"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "Adjustments applied to this layer only (smart filters / clipped adjustments)."
+        }
+      },
+      "required": [
+        "type",
+        "text",
+        "font",
+        "size",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "ShapeLayer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "shape"
+        },
+        "shape": {
+          "$ref": "#/$defs/ShapeGeometry"
+        },
+        "color": {
+          "description": "Fill color.",
+          "$ref": "#/$defs/HexColor"
+        },
+        "gradient": {
+          "description": "Fill gradient.",
+          "$ref": "#/$defs/Gradient"
+        },
+        "stroke": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "color": {
+              "$ref": "#/$defs/HexColor"
+            },
+            "position": {
+              "type": "string",
+              "enum": [
+                "inside",
+                "center",
+                "outside"
+              ]
+            },
+            "dash": {
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 4
+              }
+            },
+            "cap": {
+              "type": "string",
+              "enum": [
+                "butt",
+                "round",
+                "square"
+              ]
+            },
+            "join": {
+              "type": "string",
+              "enum": [
+                "miter",
+                "round",
+                "bevel"
+              ]
+            }
+          },
+          "required": [
+            "width"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "$ref": "#/$defs/LayerId"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Display name (PSD layer name). Defaults to the id."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Layer opacity, 0–1 (default 1)."
+        },
+        "fill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fill opacity: like opacity, but layer effects stay fully visible (default 1)."
+        },
+        "blend": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "dissolve",
+            "darken",
+            "multiply",
+            "color-burn",
+            "linear-burn",
+            "darker-color",
+            "lighten",
+            "screen",
+            "color-dodge",
+            "linear-dodge",
+            "lighter-color",
+            "overlay",
+            "soft-light",
+            "hard-light",
+            "vivid-light",
+            "linear-light",
+            "pin-light",
+            "hard-mix",
+            "difference",
+            "exclusion",
+            "subtract",
+            "divide",
+            "hue",
+            "saturation",
+            "color",
+            "luminosity"
+          ],
+          "description": "Layer blend mode (default normal)."
+        },
+        "mask": {
+          "description": "Layer mask: name of a mask in \"masks\" (canvas space).",
+          "$ref": "#/$defs/Id"
+        },
+        "clip": {
+          "type": "boolean",
+          "description": "Clipping mask: only show where the layer directly below is visible."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Set false to hide the layer without deleting it."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "transform": {
+          "$ref": "#/$defs/Transform"
+        },
+        "effects": {
+          "$ref": "#/$defs/LayerEffects"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "Adjustments applied to this layer only (smart filters / clipped adjustments)."
+        }
+      },
+      "required": [
+        "type",
+        "shape",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "ShapeGeometry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "rectangle"
+            },
+            "box": {
+              "$ref": "#/$defs/NBox"
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "Corner radius."
+            }
+          },
+          "required": [
+            "kind",
+            "box"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "ellipse"
+            },
+            "box": {
+              "$ref": "#/$defs/NBox"
+            }
+          },
+          "required": [
+            "kind",
+            "box"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "polygon"
+            },
+            "center": {
+              "$ref": "#/$defs/MPoint"
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "sides": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 100
+            },
+            "star": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 99,
+              "description": "Star indent in percent (omit for a plain polygon)."
+            },
+            "rotate": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            }
+          },
+          "required": [
+            "kind",
+            "center",
+            "radius",
+            "sides"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "line"
+            },
+            "from": {
+              "$ref": "#/$defs/MPoint"
+            },
+            "to": {
+              "$ref": "#/$defs/MPoint"
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "path"
+            },
+            "nodes": {
+              "minItems": 2,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PathNode"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "nodes"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "FillLayer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "fill"
+        },
+        "color": {
+          "$ref": "#/$defs/HexColor"
+        },
+        "gradient": {
+          "$ref": "#/$defs/Gradient"
+        },
+        "pattern": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "minLength": 1
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 100
+            },
+            "angle": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "$ref": "#/$defs/LayerId"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Display name (PSD layer name). Defaults to the id."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Layer opacity, 0–1 (default 1)."
+        },
+        "fill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fill opacity: like opacity, but layer effects stay fully visible (default 1)."
+        },
+        "blend": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "dissolve",
+            "darken",
+            "multiply",
+            "color-burn",
+            "linear-burn",
+            "darker-color",
+            "lighten",
+            "screen",
+            "color-dodge",
+            "linear-dodge",
+            "lighter-color",
+            "overlay",
+            "soft-light",
+            "hard-light",
+            "vivid-light",
+            "linear-light",
+            "pin-light",
+            "hard-mix",
+            "difference",
+            "exclusion",
+            "subtract",
+            "divide",
+            "hue",
+            "saturation",
+            "color",
+            "luminosity"
+          ],
+          "description": "Layer blend mode (default normal)."
+        },
+        "mask": {
+          "description": "Layer mask: name of a mask in \"masks\" (canvas space).",
+          "$ref": "#/$defs/Id"
+        },
+        "clip": {
+          "type": "boolean",
+          "description": "Clipping mask: only show where the layer directly below is visible."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Set false to hide the layer without deleting it."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "effects": {
+          "$ref": "#/$defs/LayerEffects"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "AdjustmentLayer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "adjustment"
+        },
+        "steps": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "Adjustments applied to everything below this layer (in this group)."
+        },
+        "id": {
+          "$ref": "#/$defs/LayerId"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Display name (PSD layer name). Defaults to the id."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Layer opacity, 0–1 (default 1)."
+        },
+        "fill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fill opacity: like opacity, but layer effects stay fully visible (default 1)."
+        },
+        "blend": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "dissolve",
+            "darken",
+            "multiply",
+            "color-burn",
+            "linear-burn",
+            "darker-color",
+            "lighten",
+            "screen",
+            "color-dodge",
+            "linear-dodge",
+            "lighter-color",
+            "overlay",
+            "soft-light",
+            "hard-light",
+            "vivid-light",
+            "linear-light",
+            "pin-light",
+            "hard-mix",
+            "difference",
+            "exclusion",
+            "subtract",
+            "divide",
+            "hue",
+            "saturation",
+            "color",
+            "luminosity"
+          ],
+          "description": "Layer blend mode (default normal)."
+        },
+        "mask": {
+          "description": "Layer mask: name of a mask in \"masks\" (canvas space).",
+          "$ref": "#/$defs/Id"
+        },
+        "clip": {
+          "type": "boolean",
+          "description": "Clipping mask: only show where the layer directly below is visible."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Set false to hide the layer without deleting it."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "type",
+        "steps",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "GroupLayer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "group"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Layer"
+          },
+          "description": "Child layers, bottom → top."
+        },
+        "id": {
+          "$ref": "#/$defs/LayerId"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Display name (PSD layer name). Defaults to the id."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Layer opacity, 0–1 (default 1)."
+        },
+        "fill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fill opacity: like opacity, but layer effects stay fully visible (default 1)."
+        },
+        "blend": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "dissolve",
+            "darken",
+            "multiply",
+            "color-burn",
+            "linear-burn",
+            "darker-color",
+            "lighten",
+            "screen",
+            "color-dodge",
+            "linear-dodge",
+            "lighter-color",
+            "overlay",
+            "soft-light",
+            "hard-light",
+            "vivid-light",
+            "linear-light",
+            "pin-light",
+            "hard-mix",
+            "difference",
+            "exclusion",
+            "subtract",
+            "divide",
+            "hue",
+            "saturation",
+            "color",
+            "luminosity",
+            "pass-through"
+          ],
+          "description": "Group blend mode (default pass-through: children blend with what is below)."
+        },
+        "mask": {
+          "description": "Layer mask: name of a mask in \"masks\" (canvas space).",
+          "$ref": "#/$defs/Id"
+        },
+        "clip": {
+          "type": "boolean",
+          "description": "Clipping mask: only show where the layer directly below is visible."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Set false to hide the layer without deleting it."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "transform": {
+          "$ref": "#/$defs/Transform"
+        },
+        "effects": {
+          "$ref": "#/$defs/LayerEffects"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "Adjustments applied to this layer only (smart filters / clipped adjustments)."
+        }
+      },
+      "required": [
+        "type",
+        "layers",
         "id"
       ],
       "additionalProperties": false

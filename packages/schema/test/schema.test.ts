@@ -38,7 +38,7 @@ async function tempDir() {
 }
 
 describe('examples', () => {
-  it.each(['basic.json', 'with-look.json', 'looks/warm-film.json', 'retouch.json'])(
+  it.each(['basic.json', 'with-look.json', 'looks/warm-film.json', 'retouch.json', 'layers.json'])(
     '%s is valid with no warnings',
     async (name) => {
       const r = await loadEditFile(example(name));

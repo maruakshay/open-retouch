@@ -424,7 +424,13 @@ describe('Zod ↔ JSON Schema parity', () => {
   });
 
   it('accepts every example file', async () => {
-    for (const name of ['basic.json', 'with-look.json', 'looks/warm-film.json', 'retouch.json']) {
+    for (const name of [
+      'basic.json',
+      'with-look.json',
+      'looks/warm-film.json',
+      'retouch.json',
+      'layers.json',
+    ]) {
       const doc = JSON.parse(await readFile(path.join(repo, 'examples', name), 'utf8')) as unknown;
       expect(validate(doc), name).toBe(true);
     }

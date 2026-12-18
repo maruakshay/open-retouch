@@ -1,0 +1,134 @@
+{
+  "$schema": "../packages/schema/edit.v1.schema.json",
+  "version": 1,
+  "source": "images/chart.png",
+  "meta": {
+    "title": "Layers",
+    "description": "A poster built on the photo: a placed image with its own adjustments, a clipped adjustment layer, a gradient wash, a grouped badge with a star shape, and a title with layer styles."
+  },
+  "masks": {
+    "inset": {
+      "type": "path",
+      "nodes": [
+        { "at": [0.62, 0.58], "out": [0.8, 0.54] },
+        { "at": [0.94, 0.7], "in": [0.94, 0.6] },
+        { "at": [0.86, 0.94], "in": [0.96, 0.9] },
+        { "at": [0.64, 0.9] }
+      ],
+      "refine": { "feather": 0.004 }
+    }
+  },
+  "steps": [
+    { "id": "base-tone", "op": "exposure", "ev": 0.2, "note": "Lift the photo before compositing." }
+  ],
+  "layers": [
+    {
+      "id": "wash",
+      "type": "fill",
+      "gradient": {
+        "kind": "linear",
+        "from": [0.5, 0],
+        "to": [0.5, 0.6],
+        "stops": [
+          { "at": 0, "color": "#0b1d3a", "opacity": 0.85 },
+          { "at": 1, "color": "#0b1d3a", "opacity": 0 }
+        ]
+      },
+      "blend": "multiply",
+      "note": "Darken the top so the title reads."
+    },
+    {
+      "id": "inset-photo",
+      "type": "image",
+      "file": "images/chart.png",
+      "mask": "inset",
+      "transform": { "at": [0.78, 0.76], "scale": 0.4, "rotate": 4 },
+      "effects": {
+        "stroke": { "width": 0.003, "color": "#ffffff", "position": "inside" },
+        "dropShadow": { "opacity": 0.5, "angle": 120, "distance": 0.006, "size": 0.012 }
+      },
+      "steps": [
+        {
+          "id": "inset-mono",
+          "op": "vibrance",
+          "saturation": -100,
+          "note": "Smart filter: black and white on the placed copy only."
+        }
+      ],
+      "note": "Placed copy of the photo, cut with a pen-tool path."
+    },
+    {
+      "id": "inset-warm",
+      "type": "adjustment",
+      "clip": true,
+      "opacity": 0.6,
+      "steps": [{ "id": "inset-tint", "op": "white-balance", "temperature": 30 }],
+      "note": "Clipped to the inset, so only the placed photo turns warm."
+    },
+    {
+      "id": "badge",
+      "type": "group",
+      "transform": { "rotate": -12 },
+      "layers": [
+        {
+          "id": "badge-star",
+          "type": "shape",
+          "shape": {
+            "kind": "polygon",
+            "center": [0.16, 0.8],
+            "radius": 0.09,
+            "sides": 12,
+            "star": 25
+          },
+          "color": "#f5b301",
+          "effects": { "bevel": { "style": "inner", "depth": 80, "size": 0.004 } }
+        },
+        {
+          "id": "badge-text",
+          "type": "text",
+          "text": "NEW",
+          "font": "Inter",
+          "weight": 900,
+          "size": 0.035,
+          "color": "#0b1d3a",
+          "align": "center",
+          "transform": { "at": [0.16, 0.8] }
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "text": "OPEN\nRETOUCH",
+      "font": "Inter",
+      "weight": 800,
+      "size": 0.09,
+      "color": "#ffffff",
+      "align": "left",
+      "tracking": 80,
+      "leading": 0.95,
+      "transform": { "at": [0.3, 0.17] },
+      "effects": {
+        "dropShadow": { "opacity": 0.45, "angle": 120, "distance": 0.004, "size": 0.01 },
+        "gradientOverlay": {
+          "gradient": {
+            "from": [0.1, 0.08],
+            "to": [0.5, 0.26],
+            "stops": [
+              { "at": 0, "color": "#ffffff" },
+              { "at": 1, "color": "#9be7ff" }
+            ]
+          },
+          "opacity": 0.7
+        }
+      }
+    },
+    {
+      "id": "rule",
+      "type": "shape",
+      "shape": { "kind": "line", "from": [0.06, 0.3], "to": [0.42, 0.3] },
+      "stroke": { "width": 0.003, "color": "#f5b301", "cap": "round" }
+    }
+  ],
+  "exports": [{ "format": "png", "filename": "{name}-layers.{ext}" }]
+}

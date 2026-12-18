@@ -11,6 +11,8 @@ import {
   SCHEMA_VERSION,
   STEP_OPS,
   pascal,
+  LAYER_BLEND_MODES,
+  LAYER_TYPES,
 } from './schema.js';
 
 export const JSON_SCHEMA_ID = `https://openretouch.dev/schema/edit.v${SCHEMA_VERSION}.json`;
@@ -45,16 +47,40 @@ export function schemaCatalog() {
     steps: STEP_OPS,
     retouch: RETOUCH_OPS,
     masks: MASK_TYPES,
+    layers: LAYER_TYPES,
     blendModes: BLEND_MODES,
+    layerBlendModes: LAYER_BLEND_MODES,
+    layerEffects: [
+      'dropShadow',
+      'innerShadow',
+      'outerGlow',
+      'innerGlow',
+      'stroke',
+      'colorOverlay',
+      'gradientOverlay',
+      'bevel',
+    ],
     hslRanges: HSL_RANGES,
     exportFormats: EXPORT_FORMATS,
     exportPresets: Object.fromEntries(
       Object.entries(EXPORT_PRESETS).map(([k, v]) => [k, v.description]),
     ),
     outputSharpening: OUTPUT_MEDIA,
-    hint: 'Run `openretouch schema <name>` for one op, mask type or definition, e.g. `openretouch schema exposure`.',
+    hint: 'Run `openretouch schema <name>` for one op, mask type, layer type or definition, e.g. `openretouch schema exposure`, `openretouch schema layer:text`.',
   };
 }
+
+/** `$defs` that slices keep as short pointers instead of inlining every member. */
+const STUBS: Record<string, JsonObject> = {
+  Step: {
+    type: 'object',
+    description: 'Any step. Run `openretouch schema <op>` (e.g. `schema curves`) for one op.',
+  },
+  Layer: {
+    type: 'object',
+    description: 'Any layer. Run `openretouch schema layer:<type>` (e.g. `schema layer:text`).',
+  },
+};
 
 /** Names accepted by `editFileJsonSchemaSlice`, mapped to their `$defs` key. */
 export function sliceNames(): Record<string, string> {
@@ -62,7 +88,10 @@ export function sliceNames(): Record<string, string> {
   for (const op of STEP_OPS) names[op] = `${pascal(op)}Step`;
   for (const op of RETOUCH_OPS) names[`retouch:${op}`] = `${pascal(op)}Retouch`;
   for (const type of MASK_TYPES) names[`mask:${type}`] = `${pascal(type)}Mask`;
-  for (const def of ['geometry', 'export', 'region']) names[def] = pascal(def);
+  for (const type of LAYER_TYPES) names[`layer:${type}`] = `${pascal(type)}Layer`;
+  for (const def of ['geometry', 'export', 'region', 'transform', 'gradient'])
+    names[def] = pascal(def);
+  names.effects = 'LayerEffects';
   return names;
 }
 
@@ -80,6 +109,7 @@ export function editFileJsonSchemaSlice(name: string): JsonObject | undefined {
     names[name] ??
     names[`retouch:${name}`] ??
     names[`mask:${name}`] ??
+    names[`layer:${name}`] ??
     (name in defs ? name : undefined);
   if (!key || !defs[key]) return undefined;
 
@@ -92,7 +122,8 @@ export function editFileJsonSchemaSlice(name: string): JsonObject | undefined {
         const dep = ref.slice('#/$defs/'.length);
         if (!needed.has(dep)) {
           needed.add(dep);
-          visit(defs[dep]);
+          // Big unions stay pointers: the agent asks for the one op/layer it needs.
+          if (!(dep in STUBS) || dep === key) visit(defs[dep]);
         }
       }
       Object.values(node).forEach(visit);
@@ -106,7 +137,11 @@ export function editFileJsonSchemaSlice(name: string): JsonObject | undefined {
     title: key,
     ...defs[key],
     ...(needed.size
-      ? { $defs: Object.fromEntries([...needed].sort().map((d) => [d, defs[d]])) }
+      ? {
+          $defs: Object.fromEntries(
+            [...needed].sort().map((d) => [d, d in STUBS && d !== key ? STUBS[d] : defs[d]]),
+          ),
+        }
       : {}),
   };
 }

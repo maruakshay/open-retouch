@@ -2,6 +2,8 @@ import type { z } from 'zod';
 import { formatPath, suggestion, type Issue } from './issues.js';
 import {
   EditFile,
+  LAYER_SCHEMAS,
+  LAYER_TYPES,
   LookFile,
   MASK_SCHEMAS,
   MASK_TYPES,
@@ -16,6 +18,38 @@ import {
 type Raw = Record<string, unknown>;
 
 const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+interface LayerVisit {
+  layer: Raw;
+  /** JSON path of the layer, e.g. `layers[2].layers[0]`. */
+  path: string;
+  /** Position inside its own stack (0 = bottom). */
+  index: number;
+}
+
+/** Every layer object, depth first (groups before their children), from raw or parsed JSON. */
+function walkLayers(layers: unknown, base = 'layers'): LayerVisit[] {
+  if (!Array.isArray(layers)) return [];
+  const out: LayerVisit[] = [];
+  layers.forEach((layer: unknown, index) => {
+    if (!isObject(layer)) return;
+    const path = `${base}[${index}]`;
+    out.push({ layer, path, index });
+    if (layer.type === 'group') out.push(...walkLayers(layer.layers, `${path}.layers`));
+  });
+  return out;
+}
+
+/** Every step list in the document: top-level `steps` plus each layer's own `steps`. */
+function stepLists(doc: Raw): { items: unknown; base: string }[] {
+  return [
+    { items: doc.steps, base: 'steps' },
+    ...walkLayers(doc.layers).map(({ layer, path }) => ({
+      items: layer.steps,
+      base: `${path}.steps`,
+    })),
+  ];
+}
 
 function shapeKeys(schema: unknown): string[] | undefined {
   const shape = (schema as { shape?: Record<string, unknown> } | undefined)?.shape;
@@ -53,6 +87,16 @@ function allowedKeysAt(
     if (typeof type === 'string' && type in MASK_SCHEMAS)
       return shapeKeys(MASK_SCHEMAS[type as MaskType]);
   }
+  if (head === 'layers') {
+    const target = valueAt(raw, path);
+    const parent = valueAt(raw, path.slice(0, -2));
+    if (isObject(target) && typeof target.type === 'string' && target.type in LAYER_SCHEMAS)
+      return shapeKeys(LAYER_SCHEMAS[target.type as keyof typeof LAYER_SCHEMAS]);
+    if (isObject(target) && path.at(-2) === 'steps' && isObject(parent)) {
+      const op = target.op;
+      if (typeof op === 'string' && op in STEP_SCHEMAS) return shapeKeys(LISTS.steps.schemas[op]);
+    }
+  }
   if (path.length === 2 && head === 'exports') return shapeKeys(top.shape.exports.unwrap().element);
   if (path.length === 1 && head === 'geometry') return shapeKeys(top.shape.geometry.unwrap());
   return undefined;
@@ -62,14 +106,17 @@ function allowedKeysAt(
 function precheckDiscriminators(raw: Raw): { issues: Issue[]; skip: string[] } {
   const issues: Issue[] = [];
   const skip: string[] = [];
-  for (const list of Object.keys(LISTS) as ListName[]) {
-    const items = raw[list];
+  const opLists: { list: ListName; items: unknown; base: string }[] = [
+    { list: 'retouch', items: raw.retouch, base: 'retouch' },
+    ...stepLists(raw).map((l) => ({ list: 'steps' as const, ...l })),
+  ];
+  for (const { list, items, base } of opLists) {
     if (!Array.isArray(items)) continue;
     const other: ListName = list === 'steps' ? 'retouch' : 'steps';
     items.forEach((item: unknown, i) => {
       if (!isObject(item)) return;
       const op = item.op;
-      const where = `${list}[${i}]`;
+      const where = `${base}[${i}]`;
       if (typeof op === 'string' && op in LISTS[list].schemas) return;
       skip.push(where);
       if (typeof op !== 'string') {
@@ -101,6 +148,19 @@ function precheckDiscriminators(raw: Raw): { issues: Issue[]; skip: string[] } {
         });
       }
     });
+  }
+  for (const { layer, path } of walkLayers(raw.layers)) {
+    const type = layer.type;
+    if (typeof type === 'string' && type in LAYER_SCHEMAS) continue;
+    issues.push({
+      severity: 'error',
+      code: 'unknown_layer_type',
+      path: `${path}.type`,
+      message:
+        typeof type === 'string' ? `unknown layer type "${type}"` : 'layer is missing "type"',
+      hint: `${typeof type === 'string' ? suggestion(type, LAYER_TYPES) : ''}Valid layer types: ${LAYER_TYPES.join(', ')}.`,
+    });
+    skip.push(path);
   }
   if (isObject(raw.masks)) {
     for (const [name, mask] of Object.entries(raw.masks)) {
@@ -189,20 +249,23 @@ function zodIssueToIssue(issue: z.core.$ZodIssue, raw: Raw, kindIsLook: boolean)
 }
 
 /** Ids of every step and retouch operation, with their paths, in file order. */
-function collectIds(doc: { steps?: unknown; retouch?: unknown }): { id: string; path: string }[] {
+function collectIds(doc: object): { id: string; path: string }[] {
+  const raw = doc as Raw;
   const out: { id: string; path: string }[] = [];
-  for (const list of ['retouch', 'steps'] as const) {
-    const items = doc[list];
+  const lists = [{ items: raw.retouch, base: 'retouch' }, ...stepLists(raw)];
+  for (const { items, base } of lists) {
     if (!Array.isArray(items)) continue;
     items.forEach((item: unknown, i) => {
       if (isObject(item) && typeof item.id === 'string')
-        out.push({ id: item.id, path: `${list}[${i}]` });
+        out.push({ id: item.id, path: `${base}[${i}]` });
     });
   }
+  for (const { layer, path } of walkLayers(raw.layers))
+    if (typeof layer.id === 'string') out.push({ id: layer.id, path });
   return out;
 }
 
-function duplicateIdIssues(doc: { steps?: unknown; retouch?: unknown }): Issue[] {
+function duplicateIdIssues(doc: object): Issue[] {
   const issues: Issue[] = [];
   const seen = new Map<string, string>();
   for (const { id, path } of collectIds(doc)) {
@@ -213,7 +276,7 @@ function duplicateIdIssues(doc: { steps?: unknown; retouch?: unknown }): Issue[]
         code: 'duplicate_id',
         path: `${path}.id`,
         message: `id "${id}" is already used by ${first}`,
-        hint: 'Ids must be unique across "retouch" and "steps" so agents can target them. Rename one.',
+        hint: 'Ids must be unique across "retouch", "steps" and "layers" so agents can target them. Rename one.',
       });
     } else seen.set(id, path);
   }
@@ -240,18 +303,20 @@ function checkRawReferences(raw: Raw): Issue[] {
   const issues = duplicateIdIssues(raw);
   if (raw.extends !== undefined) return issues; // masks may come from the extended file
   const masks = isObject(raw.masks) ? Object.keys(raw.masks) : [];
-  for (const list of ['retouch', 'steps'] as const) {
-    const items = raw[list];
+  for (const { items, base } of [{ items: raw.retouch, base: 'retouch' }, ...stepLists(raw)]) {
     if (!Array.isArray(items)) continue;
     items.forEach((item: unknown, i) => {
       if (!isObject(item)) return;
       for (const key of ['mask', 'region'] as const) {
         const ref = item[key];
         if (typeof ref === 'string' && !masks.includes(ref))
-          issues.push(unknownMaskIssue(ref, `${list}[${i}].${key}`, masks));
+          issues.push(unknownMaskIssue(ref, `${base}[${i}].${key}`, masks));
       }
     });
   }
+  for (const { layer, path } of walkLayers(raw.layers))
+    if (typeof layer.mask === 'string' && !masks.includes(layer.mask))
+      issues.push(unknownMaskIssue(layer.mask, `${path}.mask`, masks));
   return issues;
 }
 
@@ -261,6 +326,21 @@ function checkRawReferences(raw: Raw): Issue[] {
  */
 export function annotateIssues(issues: Issue[], doc: unknown): Issue[] {
   for (const issue of issues) {
+    const layerMatch = /^layers\[\d+\](?:\.layers\[\d+\])*/.exec(issue.path);
+    if (layerMatch) {
+      const segs = [...layerMatch[0].matchAll(/(layers)\[(\d+)\]/g)].flatMap((m) => [
+        m[1]!,
+        Number(m[2]),
+      ]);
+      const layer = valueAt(doc, segs);
+      if (isObject(layer) && typeof layer.id === 'string') issue.layerId = layer.id;
+      const stepMatch = /^\.steps\[(\d+)\]/.exec(issue.path.slice(layerMatch[0].length));
+      if (stepMatch) {
+        const step = valueAt(doc, [...segs, 'steps', Number(stepMatch[1])]);
+        if (isObject(step) && typeof step.id === 'string') issue.stepId = step.id;
+      }
+      continue;
+    }
     const listMatch = /^(steps|retouch)\[(\d+)\]/.exec(issue.path);
     if (listMatch) {
       const item = valueAt(doc, [listMatch[1]!, Number(listMatch[2])]);
@@ -457,6 +537,38 @@ export function checkSemantics(doc: EditDocument): Issue[] {
       });
     }
   });
+
+  // Layers: masks, nested step masks, clipping, hidden layers.
+  for (const { layer, path, index } of walkLayers(doc.layers)) {
+    if (typeof layer.mask === 'string') {
+      directlyUsed.add(layer.mask);
+      refMask(layer.mask, `${path}.mask`);
+    }
+    const steps = Array.isArray(layer.steps) ? (layer.steps as Raw[]) : [];
+    steps.forEach((step, j) => {
+      if (typeof step.mask === 'string') {
+        directlyUsed.add(step.mask);
+        refMask(step.mask, `${path}.steps[${j}].mask`);
+      }
+    });
+    if (layer.clip === true && index === 0) {
+      issues.push({
+        severity: 'warning',
+        code: 'clip_without_base',
+        path: `${path}.clip`,
+        message: `layer "${String(layer.id)}" is a clipping mask but has no layer below it in its stack`,
+        hint: 'Clipping masks clip to the layer directly below. Move this layer above its base, or remove "clip".',
+      });
+    }
+    if (layer.enabled === false) {
+      issues.push({
+        severity: 'warning',
+        code: 'disabled_step',
+        path: `${path}.enabled`,
+        message: `layer "${String(layer.id)}" is hidden and will be skipped`,
+      });
+    }
+  }
 
   // A mask counts as used only if a step/retouch uses it, directly or through a used combine mask.
   const used = new Set<string>();
