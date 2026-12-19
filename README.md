@@ -5,139 +5,138 @@
   </picture>
 </p>
 
-# openretouch
+<h3 align="center">Edit photos by just asking.</h3>
 
-**Remotion for photo editing.** Drop in photos, tell your AI coding agent (Claude Code, Codex, …) how
-to edit them in plain language — _"retouch these portraits like a magazine editor, warm film look,
-remove the trash can in photo 3, export PSD + Instagram JPG"_ — and it edits like a senior retoucher:
-it writes a declarative **edit file**, renders it, measures the result, and fixes it until it passes.
+<p align="center">
+  Tell your AI agent what you want in plain words. It edits the photo, checks its own work,<br />
+  and gives you the finished files. Your originals are never touched.
+</p>
 
-> **Status: Phase 0.1 (scaffold + schema review fixes).** The edit-file schema, JSON Schema, `validate`, `schema` and `migrate` work.
-> `render` and `export` work today (all steps, masks, layers, geometry and every export format). Inspection, AI masks and AI retouch arrive in the phases below.
+<p align="center">
+  <a href="docs/index.html"><b>Live demo</b></a> ·
+  <a href="#what-you-can-make">Examples</a> ·
+  <a href="#how-to-use-it">How to use it</a>
+</p>
 
-## Why
+<p align="center">
+  <img src="docs/assets/showcase/brochure-spreads.webp" alt="An 8-page studio brochure made with openretouch" width="900" />
+</p>
 
-- **Non-destructive.** Originals are never modified. Every output is `source image + edit file`.
-- **Edits are data.** JSON validated by a strict schema; no code runs inside an edit file. Re-render,
-  tweak one step by id, or apply the same look to 500 images.
-- **Agent-first.** Every command prints one JSON document with stable error codes and fix hints, and
-  the agent can _see_ (previews, crops) and _measure_ (clipping, white balance, ΔE, SSIM) its work.
-- **Small core.** No Python, no PyTorch. AI models are optional and download on first use, with
-  checksums and clear licenses. Local (ONNX) or remote providers, same edit file.
-- **Quality pipeline.** ICC-managed decode, linear-light Float32 processing in a wide gamut
-  (linear Rec.2020), conversion to the output color space only at export.
+---
 
-## How it works
+## What is it?
 
-```mermaid
-flowchart LR
-  U["You: 'warm film look,<br/>remove the trash can'"] --> A[AI agent<br/>+ openretouch skills]
-  A -- writes / edits --> E[(edit.json)]
-  S[(source photo)] --> R
-  E --> V[validate] --> R[render<br/>proxy or full]
-  R --> I[inspect<br/>metrics + previews]
-  I -- "clipping? halos?<br/>skin tone? too much?" --> A
-  R --> X[export<br/>JPG · PNG · WebP · AVIF · TIFF · PSD]
-```
+openretouch is a free, open-source photo editor that your AI agent (Claude Code, Codex and others)
+drives for you. You don't move sliders. You say things like:
 
-How it works, with an interactive demo: [docs/index.html](docs/index.html).
+> _"Make this a warm summer look and export it for Instagram."_
+>
+> _"Make a thank-you poster for the festival with the line-up for both days."_
+>
+> _"Turn these photos into an 8-page brochure as a PDF."_
 
-## Quick start (Phase 0)
+The agent writes down every change in a small recipe file, renders the result, looks at it, fixes
+anything that's off, and saves your files: JPG, PNG, WebP, AVIF, TIFF or a layered PSD.
+
+## What you can make
+
+### Photo edits
+
+One street in Porto, two requests: _"a cinematic, warm summer look"_ and _"the same photo at night"_.
+
+| Original                                                          | Warm summer                                                       | Night                                                            |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------- |
+| <img src="docs/assets/photos/porto-summer/00.webp" width="260" /> | <img src="docs/assets/photos/porto-summer/11.webp" width="260" /> | <img src="docs/assets/photos/porto-night/12.webp" width="260" /> |
+
+Open the [live demo](docs/index.html) to watch these edits build up one step at a time.
+
+### Print-ready PDF brochure
+
+An 8-page A4 studio profile for Ashwastika Design Studio. Each page has its own layers (paper,
+photos, type, lines), so changing one page re-renders only that page.
+
+<p>
+  <img src="docs/assets/showcase/brochure-p01.webp" width="200" alt="Brochure page 1" />
+  <img src="docs/assets/showcase/brochure-p02.webp" width="200" alt="Brochure page 2" />
+  <img src="docs/assets/showcase/brochure-p04.webp" width="200" alt="Brochure page 4" />
+  <img src="docs/assets/showcase/brochure-p08.webp" width="200" alt="Brochure page 8" />
+</p>
+
+📄 **[Download the PDF](docs/assets/showcase/ashwastika-studio-profile.pdf)** (1.5 MB, web
+quality)
+
+### Redesign: before and after
+
+Ashwastika Design Studio's hiring poster, rebuilt on the studio's own brand with a single request.
+Same size, clearer details, and a big "Apply on WhatsApp" button.
+
+| Before                                                                                         | After                                                                                           |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/showcase/hiring-before.webp" width="400" alt="Original hiring poster" /> | <img src="docs/assets/showcase/hiring-after.webp" width="400" alt="Redesigned hiring poster" /> |
+
+### Posters and ads
+
+| Rolling Loud India 2026 (fan-made poster)                                                                   | Eat Club Instagram ad                                                                                       |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/showcase/rolling-loud-india.webp" width="400" alt="Rolling Loud India 2026 poster" /> | <img src="docs/assets/showcase/eatclub-hungry-bombay.webp" width="400" alt="Eat Club Hungry, Bombay? ad" /> |
+| Festival artwork, dates, venue and the line-up for both days.                                               | Food photo sharpened and graded, with headline, badge and button on top. 4:5 for the feed.                  |
+
+_Brand names and logos belong to their owners and are shown only as examples of the work._
+
+## How to use it
+
+**1. Get the code** (you need [Node.js](https://nodejs.org) 22 or newer and [pnpm](https://pnpm.io))
 
 ```bash
+git clone https://github.com/maruakshay/open-retouch
+cd open-retouch
 pnpm i
-pnpm openretouch validate examples/basic.json
-pnpm openretouch validate examples/broken.json   # see the errors an agent gets
-pnpm openretouch schema --list                   # every op, retouch op and mask type
-pnpm openretouch schema color-grade              # the schema for one op
 ```
 
-An edit file:
+**2. Try an example** to check that it works
 
-```json
-{
-  "$schema": "../packages/schema/edit.v1.schema.json",
-  "version": 1,
-  "source": "images/chart.png",
-  "masks": {
-    "top": { "type": "linear-gradient", "from": [0.5, -0.15], "to": [0.5, 0.45] }
-  },
-  "retouch": [
-    { "id": "dust", "op": "heal", "region": { "type": "box", "box": [0.31, 0.27, 0.33, 0.29] } }
-  ],
-  "steps": [
-    { "id": "wb", "op": "white-balance", "temperature": 8, "note": "slightly warm" },
-    { "id": "tone", "op": "highlights-shadows", "highlights": -30, "shadows": 20 },
-    {
-      "id": "curve",
-      "op": "curves",
-      "rgb": [
-        [0, 0.02],
-        [0.75, 0.78],
-        [1, 0.98]
-      ],
-      "blend": "luminosity"
-    },
-    { "id": "sky-darken", "op": "exposure", "ev": -0.4, "mask": "top" },
-    { "id": "look", "op": "lut", "file": "luts/warm-film.cube", "opacity": 0.6 }
-  ],
-  "geometry": { "straighten": -1.5, "crop": { "aspect": "4:5" } },
-  "exports": [{ "format": "jpg", "preset": "instagram-4x5", "quality": 88, "sharpen": "screen" }]
-}
+```bash
+pnpm openretouch render examples/cinematic.json --proxy
 ```
 
-- Coordinates are **normalized 0–1** in source-image space; lengths are fractions of the long edge,
-  so a 1600 px proxy looks like the full render.
-- Cleanup (`retouch`) always runs on the source first, so grading changes never re-run healing or AI removal.
-- Every step has a stable `id`, so "make the look weaker" is a one-field change.
-- Looks (`"kind": "look"`) are reusable; an edit can `extends` a look and override steps by id.
+**3. Add your photos** to the folder and open your AI agent there
 
-Full reference: [docs/edit-file.md](docs/edit-file.md). Design decisions: [docs/decisions.md](docs/decisions.md).
-
-## CLI
-
-| Command                                                                   | Status     |
-| ------------------------------------------------------------------------- | ---------- |
-| `openretouch validate <files…> [--no-check-files]`                        | ✅ Phase 0 |
-| `openretouch schema [--out file]`                                         | ✅ Phase 0 |
-| `openretouch render <edit.json> [--proxy [px]] [--out file]`              | ✅ Phase 1 |
-| `openretouch export <edit.json> [--format …] [--preset …] [--out dir]`    | ✅ Phase 1 |
-| `openretouch inspect <edit.json\|image> [--compare original] [--crops …]` | Phase 2    |
-| `openretouch models list\|pull\|clear`                                    | Phase 5    |
-| `openretouch batch <look.json> <glob>`                                    | Phase 8    |
-| `openretouch init`                                                        | Phase 7    |
-
-Exit codes: `0` ok, `1` invalid input, `2` usage error. Output is always one JSON document on stdout.
-
-## Roadmap
-
-| Phase                     | Scope                                                                                                                |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **0 — Scaffold** ✅       | Monorepo, CI, edit-file schema v1, JSON Schema, `validate`                                                           |
-| **1a — Core pipeline** ✅ | Decode + ICC → linear Rec.2020 Float32, exposure/contrast/tone/levels/curves/WB, exports + presets, `render --proxy` |
-| **1b — Core ops** ✅      | HSL, vibrance, LUT, clarity, sharpen, noise reduction, grain, vignette, geometry                                     |
-| 2 — Inspect               | Metrics JSON, before/after, histograms, auto crops; first draft of the `openretouch-core` agent skill                |
-| 3 — Masks                 | Gradient/radial/polygon/pen-path/brush/luminance/color masks, combine, refine, mask previews                         |
-| 4 — Layered PSD           | Render the `layers` stack (image, text, shape, fill, groups, styles); 8/16-bit layered PSD with masks                |
-| 5 — AI infrastructure     | Provider interface, model cache, subject + prompted segmentation (ONNX)                                              |
-| 6 — Retouch               | Heal/clone, LaMa inpainting, remote provider (fal.ai), result caching                                                |
-| 7 — Skills                | Senior-editor skills: portrait, product, color grading, landscape, quality checklist                                 |
-| 8 — Release               | Batch with exposure/WB matching, docs, examples gallery, npm release v0.1.0                                          |
-
-Later: local web studio with before/after slider, RAW and PSD import, C2PA credentials for generative
-edits, an MCP server wrapper, Rust/WASM hot paths.
-
-## Repository
-
-```
-packages/schema   edit-file schema, validation, JSON Schema
-packages/cli      the openretouch CLI
-examples/         example edits + CC0 assets
-docs/             reference + decisions
+```bash
+claude
 ```
 
-Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Agent conventions: [AGENTS.md](AGENTS.md).
+**4. Ask for what you want**
+
+> _"Edit photo.jpg like a magazine portrait, soft warm skin, and export a 4:5 Instagram JPG."_
+
+The agent does the rest. To change something, just ask again: _"a bit less warm"_ or _"make the sky
+darker"_. Only that part is redone.
+
+## Good to know
+
+- **Your originals are safe.** openretouch never changes your files. It always writes new ones.
+- **Every edit is saved as a recipe.** You can undo, tweak or reuse it later, or apply the same look
+  to hundreds of photos.
+- **It runs on your computer.** No uploads and no subscription.
+- **It's free.** MIT license.
+
+## More examples
+
+The [`examples/`](examples/README.md) folder has ready-made edits you can render and change.
+
+## Status
+
+Editing, layers and exporting work today. Next up: letting the agent measure its own results (clipping,
+colour, skin tones), smart AI masks, and object removal.
+
+## For developers
+
+The technical details live here:
+
+- [Edit-file reference](docs/edit-file.md): every option in a recipe file
+- [Design decisions](docs/decisions.md)
+- [Contributing](CONTRIBUTING.md) and [agent conventions](AGENTS.md)
 
 ## License
 
-MIT for the code. Third-party components and models: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+MIT. Third-party parts are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

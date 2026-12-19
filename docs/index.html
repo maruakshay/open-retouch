@@ -3,29 +3,34 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>openretouch: how it works</title>
+    <title>openretouch — edit photos and designs by just asking</title>
     <meta
       name="description"
-      content="Remotion for photo editing. Tell your AI agent how to edit; it writes an edit file, renders, measures and fixes until it passes."
+      content="Tell your AI agent how to edit a photo or make a poster. openretouch turns the request into an edit file, renders it, checks it and exports JPG, PNG, PSD and print-ready pages."
     />
     <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml" />
     <style>
       :root {
-        --bg: #0f1013;
-        --panel: #16181d;
-        --panel-2: #1c1f25;
-        --line: #2a2e36;
-        --text: #ece9e3;
-        --muted: #a2a7b1;
-        --faint: #6e7480;
-        --teal: #2bb3b1;
-        --amber: #ffb347;
-        --red: #ff6b6b;
-        --green: #7bd88f;
-        --radius: 14px;
-        --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+        --canvas: #f2f2f0;
+        --panel: #ffffff;
+        --line: #e6e6e3;
+        --line-2: #d9d9d5;
+        --ink: #1e1e1e;
+        --ink-2: #4b4b48;
+        --muted: #7a7a76;
+        --blue: #0d99ff;
+        --blue-soft: #e5f4ff;
+        --purple: #9747ff;
+        --red: #f24e1e;
+        --coral: #ff7262;
+        --green: #0acf83;
+        --cyan: #1abcfe;
+        --yellow: #ffcd29;
+        --radius: 16px;
+        --sans:
+          'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
         --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-        color-scheme: dark;
+        color-scheme: light;
       }
       * {
         box-sizing: border-box;
@@ -37,282 +42,444 @@
         html {
           scroll-behavior: auto;
         }
-        * {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
           transition: none !important;
         }
       }
       body {
         margin: 0;
-        background: var(--bg);
-        color: var(--text);
+        background: #fff;
+        color: var(--ink);
         font: 16px/1.6 var(--sans);
         -webkit-font-smoothing: antialiased;
       }
+      img {
+        max-width: 100%;
+        display: block;
+      }
       a {
-        color: var(--amber);
+        color: inherit;
       }
-      code,
-      pre,
-      kbd {
+      code {
         font-family: var(--mono);
-      }
-      :focus-visible {
-        outline: 2px solid var(--amber);
-        outline-offset: 2px;
+        font-size: 0.9em;
+        background: #f1f1ee;
+        border: 1px solid var(--line);
+        padding: 1px 6px;
+        border-radius: 6px;
       }
       .wrap {
-        max-width: 1120px;
+        width: min(1240px, 100% - 40px);
         margin: 0 auto;
-        padding: 0 24px;
       }
       .skip {
         position: absolute;
         left: -999px;
       }
       .skip:focus {
-        left: 16px;
-        top: 16px;
-        background: var(--panel);
+        left: 12px;
+        top: 12px;
+        z-index: 99;
+        background: var(--ink);
+        color: #fff;
         padding: 8px 12px;
         border-radius: 8px;
-        z-index: 10;
+      }
+      :focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
       }
 
-      /* ------------------------------------------------------------ nav */
-      header.nav {
+      /* ---------------------------------------------------------------- nav */
+      .nav {
         position: sticky;
         top: 0;
-        z-index: 5;
-        background: color-mix(in srgb, var(--bg) 85%, transparent);
-        backdrop-filter: blur(10px);
+        z-index: 20;
+        background: rgb(255 255 255 / 0.82);
+        backdrop-filter: saturate(1.6) blur(14px);
         border-bottom: 1px solid var(--line);
       }
-      header.nav .wrap {
+      .nav .wrap {
         display: flex;
         align-items: center;
-        gap: 24px;
-        height: 60px;
+        gap: 28px;
+        height: 64px;
       }
-      header.nav img {
-        height: 30px;
-        display: block;
-      }
-      header.nav nav {
-        margin-left: auto;
+      .nav nav {
         display: flex;
-        gap: 20px;
+        gap: 4px;
+        margin-left: auto;
+        align-items: center;
+      }
+      .nav nav a {
+        text-decoration: none;
+        font-size: 14.5px;
+        font-weight: 500;
+        color: var(--ink-2);
+        padding: 8px 12px;
+        border-radius: 10px;
+      }
+      .nav nav a:hover {
+        background: #f3f3f1;
+        color: var(--ink);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        font: 600 15px/1 var(--sans);
+        padding: 13px 20px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition:
+          transform 0.15s,
+          box-shadow 0.15s,
+          background 0.15s;
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+      .btn.dark {
+        background: var(--ink);
+        color: #fff;
+      }
+      .btn.dark:hover {
+        box-shadow: 0 8px 22px rgb(0 0 0 / 0.18);
+      }
+      .btn.light {
+        background: #fff;
+        border-color: var(--line-2);
+        color: var(--ink);
+      }
+      .btn.light:hover {
+        background: #f7f7f5;
+      }
+      .btn.blue {
+        background: var(--blue);
+        color: #fff;
+      }
+      .nav .btn {
+        padding: 10px 16px;
         font-size: 14px;
       }
-      header.nav nav a {
-        color: var(--muted);
-        text-decoration: none;
-      }
-      header.nav nav a:hover {
-        color: var(--text);
-      }
-      @media (max-width: 720px) {
-        header.nav .wrap {
-          flex-wrap: wrap;
-          height: auto;
-          row-gap: 6px;
-          padding-top: 10px;
-          padding-bottom: 8px;
-        }
-        header.nav img {
-          height: 26px;
-        }
-        header.nav nav {
-          margin-left: 0;
-          width: 100%;
-          gap: 18px;
-          font-size: 13.5px;
-          overflow-x: auto;
-          white-space: nowrap;
-          scrollbar-width: none;
-          padding-bottom: 2px;
-        }
-        header.nav nav::-webkit-scrollbar {
-          display: none;
-        }
-      }
 
-      /* ------------------------------------------------------------ hero */
+      /* --------------------------------------------------------------- hero */
       .hero {
-        padding: 88px 0 56px;
-        display: grid;
-        grid-template-columns: 1.1fr 0.9fr;
-        gap: 48px;
-        align-items: center;
-      }
-      @media (max-width: 900px) {
-        .hero {
-          grid-template-columns: 1fr;
-          padding-top: 56px;
-        }
-      }
-      .badge {
-        display: inline-flex;
-        gap: 8px;
-        align-items: center;
-        font-size: 13px;
-        color: var(--muted);
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        padding: 4px 12px;
-      }
-      .badge i {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--amber);
-        display: inline-block;
-      }
-      h1 {
-        font-size: clamp(38px, 5.4vw, 64px);
-        line-height: 1.03;
-        letter-spacing: -0.035em;
-        margin: 20px 0 18px;
-        font-weight: 760;
-      }
-      h1 .grad {
-        background: linear-gradient(90deg, var(--teal), var(--amber));
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-      }
-      .lede {
-        font-size: 19px;
-        color: var(--muted);
-        max-width: 560px;
-        margin: 0 0 28px;
-      }
-      .lede strong {
-        color: var(--text);
-        font-weight: 600;
-      }
-      .prompt {
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        padding: 18px 20px;
-        font-size: 15px;
+        text-align: center;
+        padding: 84px 0 40px;
         position: relative;
       }
-      .prompt .who {
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--faint);
-        margin-bottom: 6px;
-      }
-      .prompt p {
-        margin: 0;
-      }
-      .prompt + .prompt {
-        margin-top: 12px;
-        margin-left: 28px;
-        border-color: color-mix(in srgb, var(--teal) 35%, var(--line));
-      }
-      .prompt code {
-        color: var(--amber);
-        font-size: 13.5px;
-      }
-      .ticks {
-        list-style: none;
-        padding: 0;
-        margin: 10px 0 0;
-        font-family: var(--mono);
-        font-size: 13px;
-        color: var(--muted);
-      }
-      .ticks li::before {
-        content: '✓ ';
-        color: var(--green);
-      }
-
-      /* ------------------------------------------------------------ sections */
-      section {
-        padding: 72px 0;
-        border-top: 1px solid var(--line);
-      }
-      .eyebrow {
-        font-size: 13px;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        color: var(--teal);
-        font-weight: 650;
-        margin: 0 0 10px;
-      }
-      h2 {
-        font-size: clamp(28px, 3.4vw, 40px);
-        letter-spacing: -0.025em;
-        line-height: 1.1;
-        margin: 0 0 14px;
-        font-weight: 720;
-      }
-      .sub {
-        color: var(--muted);
-        max-width: 680px;
-        margin: 0 0 36px;
-        font-size: 17px;
-      }
-
-      /* ------------------------------------------------------------ playground */
-      .play {
-        display: grid;
-        grid-template-columns: 1.15fr 0.85fr;
-        gap: 20px;
-      }
-      @media (max-width: 960px) {
-        .play {
-          grid-template-columns: 1fr;
-        }
-      }
-      .card {
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        overflow: hidden;
-      }
-      .card-head {
-        display: flex;
+      .pill {
+        display: inline-flex;
         align-items: center;
         gap: 10px;
-        padding: 10px 14px;
-        border-bottom: 1px solid var(--line);
-        font-size: 13px;
-        color: var(--muted);
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--ink-2);
+        background: #fff;
+        border: 1px solid var(--line-2);
+        border-radius: 999px;
+        padding: 6px 14px 6px 6px;
       }
-      .card-head .dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: var(--line);
+      .pill b {
+        background: var(--ink);
+        color: #fff;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-weight: 600;
+        font-size: 12px;
       }
-      .card-head .name {
-        font-family: var(--mono);
-        color: var(--text);
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
+      h1 {
+        font-size: clamp(44px, 7.4vw, 96px);
+        line-height: 0.98;
+        letter-spacing: -0.045em;
+        font-weight: 750;
+        margin: 24px auto 0;
+        max-width: 14ch;
+      }
+      h1 .hl {
+        position: relative;
         white-space: nowrap;
       }
-      .stage {
-        position: relative;
-        aspect-ratio: 8 / 5;
-        background: #000;
-        user-select: none;
-        touch-action: pan-y;
+      h1 .hl::after {
+        /* Figma-style selection box around the key word */
+        content: '';
+        position: absolute;
+        inset: 0.04em -0.12em -0.02em;
+        border: 2px solid var(--blue);
+        pointer-events: none;
+        background:
+          linear-gradient(var(--blue), var(--blue)) left top / 9px 9px no-repeat,
+          linear-gradient(var(--blue), var(--blue)) right top / 9px 9px no-repeat,
+          linear-gradient(var(--blue), var(--blue)) left bottom / 9px 9px no-repeat,
+          linear-gradient(var(--blue), var(--blue)) right bottom / 9px 9px no-repeat;
       }
-      .stage.photo {
-        aspect-ratio: var(--ar, 2 / 3);
-        width: min(100%, calc(620px * var(--arn, 0.6667)));
+      .lede {
+        font-size: clamp(18px, 2vw, 21px);
+        color: var(--ink-2);
+        max-width: 640px;
+        margin: 26px auto 0;
+        line-height: 1.55;
+      }
+      .cta {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 32px;
+      }
+      .cursor {
+        position: absolute;
+        pointer-events: none;
+        display: flex;
+        align-items: flex-start;
+        gap: 2px;
+        animation: drift 7s ease-in-out infinite;
+      }
+      .cursor span {
+        margin-top: 16px;
+        font: 600 12.5px/1 var(--sans);
+        color: #fff;
+        padding: 6px 9px;
+        border-radius: 4px 10px 10px 10px;
+        white-space: nowrap;
+      }
+      .cursor.c1 {
+        left: 6%;
+        top: 220px;
+      }
+      .cursor.c2 {
+        right: 7%;
+        top: 140px;
+        animation-delay: -3s;
+      }
+      @keyframes drift {
+        0%,
+        100% {
+          transform: translate(0, 0);
+        }
+        50% {
+          transform: translate(14px, -10px);
+        }
+      }
+
+      /* ------------------------------------------------- the editor window */
+      .app {
+        margin: 56px auto 0;
+        background: var(--panel);
+        border: 1px solid var(--line-2);
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow:
+          0 1px 0 rgb(0 0 0 / 0.02),
+          0 30px 80px -20px rgb(0 0 0 / 0.22);
+        text-align: left;
+      }
+      .app-bar {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 14px;
+        background: #2c2c2c;
+        color: #fff;
+        font-size: 13px;
+      }
+      .app-bar .tools {
+        display: flex;
+        gap: 2px;
+      }
+      .app-bar .tools i {
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        font-style: normal;
+        opacity: 0.85;
+      }
+      .app-bar .tools i.on {
+        background: var(--blue);
+        opacity: 1;
+      }
+      .app-bar .file {
         margin: 0 auto;
+        font-weight: 500;
+        opacity: 0.9;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      .stage.photo.square {
-        --ar: 1;
-        --arn: 1;
-        width: 100%;
+      .app-bar .file b {
+        font-weight: 600;
+      }
+      .faces {
+        display: flex;
+      }
+      .faces span {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 2px solid #2c2c2c;
+        margin-left: -6px;
+        display: grid;
+        place-items: center;
+        font: 700 11px var(--sans);
+      }
+      .app-bar .share {
+        background: var(--blue);
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-weight: 600;
+      }
+      .app-body {
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr) 360px;
+        height: 680px;
+      }
+      .panel {
+        border-right: 1px solid var(--line);
+        overflow: auto;
+        font-size: 13px;
+      }
+      .panel.right {
+        border-right: 0;
+        border-left: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+      }
+      .panel h4 {
+        margin: 0;
+        font: 600 12px/1 var(--sans);
+        color: var(--ink);
+        padding: 16px 16px 10px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .panel h4 small {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .pages {
+        padding: 0 8px 12px;
+        border-bottom: 1px solid var(--line);
+        display: grid;
+        gap: 2px;
+      }
+      .tab {
+        all: unset;
+        cursor: pointer;
+        padding: 7px 10px;
+        border-radius: 7px;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        font-weight: 500;
+      }
+      .tab small {
+        color: var(--muted);
+        font: 11.5px var(--mono);
+      }
+      .tab:hover {
+        background: #f5f5f3;
+      }
+      .tab[aria-selected='true'] {
+        background: var(--blue-soft);
+      }
+      .tab:focus-visible {
+        outline: 2px solid var(--blue);
+      }
+      .layers {
+        padding: 0 8px 16px;
+        display: grid;
+        gap: 1px;
+      }
+      .chip {
+        all: unset;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 6px 10px;
+        border-radius: 7px;
+        color: var(--muted);
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .chip .sw {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        border: 1.5px solid currentColor;
+        flex: none;
+        opacity: 0.6;
+      }
+      .chip .op {
+        margin-left: auto;
+        font: 11px var(--mono);
+        color: var(--muted);
+        opacity: 0.8;
+      }
+      .chip[aria-pressed='true'] {
+        color: var(--ink);
+      }
+      .chip[aria-pressed='true'] .sw {
+        background: var(--purple);
+        border-color: var(--purple);
+        opacity: 1;
+      }
+      .chip.current {
+        background: var(--blue-soft);
+        color: #0a66b8;
+      }
+      .chip.current .sw {
+        background: var(--blue);
+        border-color: var(--blue);
+      }
+      .chip:hover {
+        background: #f5f5f3;
+      }
+      .chip.current:hover {
+        background: var(--blue-soft);
+      }
+      .chip:focus-visible {
+        outline: 2px solid var(--blue);
+      }
+
+      .canvas {
+        position: relative;
+        background-color: var(--canvas);
+        background-image: radial-gradient(#cfcfca 1px, transparent 1px);
+        background-size: 22px 22px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 46px 24px 96px;
+        overflow: hidden;
+      }
+      .frame-label {
+        align-self: center;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 8px;
+        width: min(100%, calc(520px * var(--arn, 0.8)));
+      }
+      .stage {
+        --split: 50%;
+        position: relative;
+        aspect-ratio: var(--ar, 4 / 5);
+        height: min(100%, 520px);
+        max-width: 100%;
+        box-shadow: 0 0 0 2px var(--blue);
+        background: #ddd;
+        user-select: none;
       }
       .stage img {
         position: absolute;
@@ -320,639 +487,872 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
-        display: block;
       }
-      .after {
+      .stage .after {
         position: absolute;
         inset: 0;
-        clip-path: inset(0 0 0 var(--split, 50%));
+        clip-path: inset(0 0 0 var(--split));
       }
-      .divider {
+      .stage .divider {
         position: absolute;
         top: 0;
         bottom: 0;
-        left: var(--split, 50%);
+        left: var(--split);
         width: 2px;
+        margin-left: -1px;
         background: #fff;
-        transform: translateX(-1px);
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
         pointer-events: none;
-        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
       }
-      .divider::after {
-        content: '';
+      .stage .divider::after {
+        content: '⇆';
         position: absolute;
         top: 50%;
         left: 50%;
         width: 34px;
         height: 34px;
+        transform: translate(-50%, -50%);
         border-radius: 50%;
         background: #fff;
-        transform: translate(-50%, -50%);
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+        display: grid;
+        place-items: center;
+        font-size: 15px;
+        color: var(--ink);
+        box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
       }
-      .divider::before {
-        content: '‹ ›';
+      .stage .handle {
         position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -52%);
-        z-index: 1;
-        color: #222;
-        font: 700 16px/1 var(--sans);
-        white-space: nowrap;
+        width: 9px;
+        height: 9px;
+        background: #fff;
+        border: 1.5px solid var(--blue);
+        z-index: 2;
       }
-      .tag {
+      .handle.tl {
+        left: -5px;
+        top: -5px;
+      }
+      .handle.tr {
+        right: -5px;
+        top: -5px;
+      }
+      .handle.bl {
+        left: -5px;
+        bottom: -5px;
+      }
+      .handle.br {
+        right: -5px;
+        bottom: -5px;
+      }
+      .stage .tag {
         position: absolute;
-        top: 12px;
-        font-size: 12px;
-        font-weight: 650;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        background: rgba(0, 0, 0, 0.55);
-        padding: 3px 9px;
+        bottom: 10px;
+        font: 600 11.5px/1 var(--sans);
+        background: rgb(0 0 0 / 0.6);
+        color: #fff;
+        padding: 6px 9px;
         border-radius: 6px;
         pointer-events: none;
       }
-      .tag.l {
-        left: 12px;
+      .stage .tag.l {
+        left: 10px;
       }
-      .tag.r {
-        right: 12px;
+      .stage .tag.r {
+        right: 10px;
+        background: var(--blue);
       }
       .stage input[type='range'] {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
+        margin: 0;
         opacity: 0;
         cursor: ew-resize;
-        margin: 0;
+        z-index: 1;
       }
-      .controls {
-        padding: 14px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .chip {
-        font: 13px var(--mono);
-        background: var(--panel-2);
-        color: var(--text);
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        padding: 6px 12px 6px 10px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .chip .sw {
-        width: 14px;
-        height: 14px;
+      .size-badge {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: -28px;
+        background: var(--blue);
+        color: #fff;
+        font: 600 11px/1 var(--sans);
+        padding: 4px 7px;
         border-radius: 4px;
-        border: 1.5px solid var(--faint);
-        display: inline-grid;
+        white-space: nowrap;
+      }
+      .dock {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 8px 14px 8px 8px;
+        box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+        width: min(440px, calc(100% - 32px));
+      }
+      .playbtn {
+        all: unset;
+        cursor: pointer;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--ink);
+        color: #fff;
+        display: grid;
         place-items: center;
-        font-size: 10px;
-        line-height: 1;
+        font-size: 13px;
+        flex: none;
       }
-      .chip[aria-pressed='true'] {
-        border-color: color-mix(in srgb, var(--amber) 55%, var(--line));
+      .playbtn:focus-visible {
+        outline: 2px solid var(--blue);
       }
-      .chip[aria-pressed='true'] .sw {
-        background: var(--amber);
-        border-color: var(--amber);
-        color: #111;
+      #scrub {
+        flex: 1;
+        accent-color: var(--blue);
       }
-      .chip[aria-pressed='true'] .sw::after {
-        content: '✓';
+      .count {
+        font: 600 12px var(--mono);
+        color: var(--muted);
+        min-width: 44px;
+        text-align: right;
       }
-      .chip .op {
-        color: var(--faint);
+      .ask {
+        margin: 0 16px 12px;
+        padding: 12px 14px;
+        border-radius: 12px 12px 12px 4px;
+        background: #f5f0ff;
+        color: #4a2a8a;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.45;
       }
-      .chip.retouch[aria-pressed='true'] {
-        border-color: color-mix(in srgb, var(--teal) 60%, var(--line));
-      }
-      .chip.retouch[aria-pressed='true'] .sw {
-        background: var(--teal);
-        border-color: var(--teal);
-      }
-      .note {
-        font-size: 12.5px;
-        color: var(--faint);
-        padding: 0 14px 14px;
+      .json {
         margin: 0;
-      }
-      pre.json {
-        margin: 0;
-        padding: 16px 18px;
-        font-size: 12.8px;
-        line-height: 1.55;
+        flex: 1;
         overflow: auto;
-        max-height: 560px;
-        color: #cfd3da;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
+        padding: 14px 16px 24px;
+        font: 11.8px/1.7 var(--mono);
+        color: #3b3b38;
+        background: #fbfbfa;
+        border-top: 1px solid var(--line);
+        white-space: pre;
       }
       .json .k {
-        color: #9cc4ff;
+        color: #7c3aed;
       }
       .json .s {
-        color: #b9e6a6;
+        color: #0f8a5f;
       }
       .json .n {
-        color: var(--amber);
+        color: #d9480f;
       }
       .json .b {
-        color: #f59bd0;
+        color: #0a66b8;
+      }
+      .json .c {
+        color: #9a9a95;
       }
       .json .off {
-        opacity: 0.38;
+        opacity: 0.32;
       }
       .json .hl {
-        background: color-mix(in srgb, var(--amber) 14%, transparent);
+        background: var(--blue-soft);
+        box-shadow: 0 0 0 3px var(--blue-soft);
         border-radius: 3px;
       }
 
-      /* ------------------------------------------------------------ loop */
-      .loop svg {
+      /* ----------------------------------------------------------- sections */
+      section {
+        padding: 120px 0 0;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font: 600 13px/1 var(--sans);
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin: 0;
+      }
+      .eyebrow i {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      h2 {
+        font-size: clamp(34px, 4.8vw, 60px);
+        line-height: 1.02;
+        letter-spacing: -0.035em;
+        font-weight: 720;
+        margin: 16px 0 0;
+        max-width: 18ch;
+      }
+      .sub {
+        font-size: 18px;
+        color: var(--ink-2);
+        max-width: 640px;
+        margin: 18px 0 0;
+      }
+
+      /* ---------------------------------------------------------- showcase */
+      .board {
+        margin-top: 48px;
+        background-color: var(--canvas);
+        background-image: radial-gradient(#d3d3ce 1px, transparent 1px);
+        background-size: 22px 22px;
+        border-radius: 28px;
+        padding: clamp(20px, 4vw, 56px);
+        display: grid;
+        gap: clamp(28px, 4vw, 56px);
+      }
+      .fr-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .fr-label b {
+        color: var(--ink-2);
+        font-weight: 600;
+      }
+      .fr-label .dim {
+        margin-left: auto;
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+      .frame {
+        position: relative;
+        background: #fff;
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+        transition: box-shadow 0.15s;
+      }
+      .frame:hover {
+        box-shadow: 0 0 0 2px var(--blue);
+      }
+      .frame img {
         width: 100%;
         height: auto;
-        display: block;
       }
-      .loop-steps {
+      .feature {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 14px;
-        margin-top: 28px;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: clamp(24px, 4vw, 56px);
+        align-items: start;
       }
-      @media (max-width: 860px) {
-        .loop-steps {
-          grid-template-columns: repeat(2, 1fr);
-        }
-      }
-      @media (max-width: 520px) {
-        .loop-steps {
-          grid-template-columns: 1fr;
-        }
-      }
-      .step {
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: 16px;
-      }
-      .step b {
-        display: block;
-        font-size: 15px;
-        margin-bottom: 4px;
-      }
-      .step .n {
-        font: 600 12px var(--mono);
-        color: var(--teal);
-      }
-      .step p {
-        margin: 4px 0 8px;
-        color: var(--muted);
-        font-size: 14px;
-      }
-      .step code {
-        font-size: 12px;
-        color: var(--amber);
-        word-break: break-word;
-      }
-      .soon {
-        font: 600 10.5px var(--sans);
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: var(--faint);
-        border: 1px solid var(--line);
-        border-radius: 5px;
-        padding: 1px 5px;
-        margin-left: 6px;
-        vertical-align: 2px;
-      }
-
-      /* ------------------------------------------------------------ pipeline */
-      .pipe {
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 0;
+      .info {
+        background: #fff;
         border: 1px solid var(--line);
         border-radius: var(--radius);
-        overflow: hidden;
+        padding: 28px;
       }
-      @media (max-width: 860px) {
-        .pipe {
-          grid-template-columns: 1fr;
-        }
+      .info h3 {
+        font-size: 26px;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        margin: 10px 0 0;
       }
-      .stagebox {
-        padding: 20px 18px;
-        background: var(--panel);
-        position: relative;
-        border-right: 1px solid var(--line);
+      .info p {
+        color: var(--ink-2);
+        margin: 12px 0 0;
       }
-      .stagebox:last-child {
-        border-right: 0;
+      .kind {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        font: 600 12px/1 var(--sans);
+        padding: 6px 10px;
+        border-radius: 999px;
       }
-      @media (max-width: 860px) {
-        .stagebox {
-          border-right: 0;
-          border-bottom: 1px solid var(--line);
-        }
+      .kind.pdf {
+        background: #ffe9e4;
+        color: #c2410c;
       }
-      .stagebox .k {
-        font: 600 13px var(--mono);
-        color: var(--amber);
+      .kind.poster {
+        background: #e8f8ef;
+        color: #087a4e;
       }
-      .stagebox h3 {
-        margin: 6px 0 6px;
-        font-size: 17px;
+      .kind.ad {
+        background: #fff6d6;
+        color: #8a6200;
       }
-      .stagebox p {
-        margin: 0;
-        color: var(--muted);
-        font-size: 14px;
-      }
-      .stagebox.retouch .k {
-        color: var(--teal);
-      }
-      .callout {
-        margin-top: 18px;
+      .facts {
         display: flex;
-        gap: 14px;
-        align-items: flex-start;
-        background: color-mix(in srgb, var(--teal) 9%, var(--panel));
-        border: 1px solid color-mix(in srgb, var(--teal) 30%, var(--line));
-        border-radius: 12px;
-        padding: 14px 16px;
-        color: var(--muted);
-        font-size: 14.5px;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 18px 0 0;
+        padding: 0;
+        list-style: none;
       }
-      .callout b {
-        color: var(--text);
+      .facts li {
+        font-size: 12.5px;
+        font-weight: 500;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 5px 9px;
+        color: var(--ink-2);
       }
-
-      /* ------------------------------------------------------------ errors */
-      .two {
+      .thumbs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-top: 22px;
+      }
+      .thumb {
+        all: unset;
+        cursor: pointer;
+        aspect-ratio: 210 / 297;
+        background-size: cover;
+        background-position: center;
+        border-radius: 4px;
+        box-shadow: 0 0 0 1px var(--line);
+        position: relative;
+        transition: transform 0.15s;
+      }
+      .thumb span {
+        position: absolute;
+        left: 5px;
+        top: 5px;
+        font: 600 10.5px/1 var(--sans);
+        background: rgb(255 255 255 / 0.9);
+        border-radius: 4px;
+        padding: 3px 5px;
+        color: var(--ink);
+      }
+      .thumb:hover {
+        transform: translateY(-2px);
+      }
+      .thumb[aria-pressed='true'] {
+        box-shadow: 0 0 0 2px var(--blue);
+      }
+      .thumb:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 24px;
+      }
+      .page-view {
+        aspect-ratio: 210 / 297;
+        max-height: 760px;
+        margin: 0 auto;
+      }
+      .page-view img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .ba {
+        --split: 50%;
+        position: relative;
+        aspect-ratio: 3 / 4;
+        overflow: hidden;
+        user-select: none;
+      }
+      .ba img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .ba .after {
+        position: absolute;
+        inset: 0;
+        clip-path: inset(0 0 0 var(--split));
+      }
+      .ba .divider {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--split);
+        width: 2px;
+        margin-left: -1px;
+        background: var(--blue);
+        pointer-events: none;
+      }
+      .ba .divider::after {
+        content: '⇆';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 38px;
+        height: 38px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: var(--blue);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+      }
+      .ba .tag {
+        position: absolute;
+        top: 12px;
+        font: 600 12px/1 var(--sans);
+        background: rgb(0 0 0 / 0.7);
+        color: #fff;
+        padding: 7px 10px;
+        border-radius: 6px;
+        pointer-events: none;
+      }
+      .ba .tag.l {
+        left: 12px;
+      }
+      .ba .tag.r {
+        right: 12px;
+        background: var(--blue);
+      }
+      .ba input[type='range'] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: ew-resize;
+      }
+      .ba:has(input:focus-visible) {
+        outline: 2px solid var(--blue);
+        outline-offset: 3px;
+      }
+      .kind.redo {
+        background: #e5f4ff;
+        color: #0a66b8;
+      }
+      .posters {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 20px;
+        gap: clamp(24px, 4vw, 56px);
       }
-      @media (max-width: 900px) {
-        .two {
-          grid-template-columns: 1fr;
-        }
+      .poster .info {
+        margin-top: 18px;
       }
-      .err {
-        list-style: none;
-        margin: 0;
-        padding: 6px 0;
+      .spreads {
+        border-radius: 4px;
+        overflow: hidden;
       }
-      .err li {
-        display: grid;
-        grid-template-columns: 128px 1fr;
-        gap: 12px;
-        padding: 10px 16px;
-        border-bottom: 1px solid var(--line);
-        font-size: 13.5px;
-      }
-      .err li:last-child {
-        border-bottom: 0;
-      }
-      .err .code {
-        font: 12px var(--mono);
-        color: var(--red);
-        padding-top: 2px;
-      }
-      .err .msg {
-        color: var(--text);
-      }
-      .err .path {
-        font: 12px var(--mono);
-        color: var(--faint);
-      }
-      .err .hint {
-        display: block;
-        color: var(--green);
+      .note {
         font-size: 13px;
-      }
-      @media (max-width: 520px) {
-        .err li {
-          grid-template-columns: 1fr;
-          gap: 2px;
-        }
+        color: var(--muted);
+        margin: 14px 0 0;
       }
 
-      /* ------------------------------------------------------------ principles */
+      /* --------------------------------------------------------- stickies */
+      .stickies {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        margin-top: 48px;
+      }
+      .sticky {
+        border-radius: 6px;
+        padding: 30px 28px 32px;
+        box-shadow:
+          0 1px 1px rgb(0 0 0 / 0.04),
+          0 14px 30px -14px rgb(0 0 0 / 0.25);
+        transform: rotate(var(--r, 0deg));
+        transition: transform 0.2s;
+        min-height: 290px;
+        display: flex;
+        flex-direction: column;
+      }
+      .sticky:hover {
+        transform: rotate(0deg) translateY(-4px);
+      }
+      .sticky .n {
+        font: 800 15px/1 var(--sans);
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: #fff;
+        display: grid;
+        place-items: center;
+      }
+      .sticky h3 {
+        font-size: 24px;
+        letter-spacing: -0.02em;
+        margin: 22px 0 0;
+        line-height: 1.15;
+      }
+      .sticky p {
+        margin: 10px 0 0;
+        color: rgb(0 0 0 / 0.7);
+      }
+      .sticky .eg {
+        margin-top: auto;
+        padding-top: 18px;
+        font-size: 14px;
+        font-weight: 600;
+        color: rgb(0 0 0 / 0.75);
+      }
+      .s1 {
+        background: #fff0a8;
+        --r: -1.5deg;
+      }
+      .s2 {
+        background: #ffd3e8;
+        --r: 1deg;
+      }
+      .s3 {
+        background: #c7ecff;
+        --r: -0.6deg;
+      }
+
+      /* ------------------------------------------------------- get started */
+      .start {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+        gap: 40px;
+        align-items: center;
+        margin-top: 48px;
+      }
+      .steps {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 14px;
+      }
+      .steps li {
+        display: grid;
+        grid-template-columns: 36px 1fr;
+        gap: 14px;
+        align-items: start;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 18px;
+      }
+      .steps li b {
+        display: block;
+        font-size: 16.5px;
+      }
+      .steps li span {
+        color: var(--ink-2);
+        font-size: 15px;
+      }
+      .steps .dot {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font: 700 14px var(--sans);
+        color: #fff;
+      }
+      .term {
+        background: #1e1e1e;
+        color: #e8e8e3;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.4);
+      }
+      .term-bar {
+        display: flex;
+        gap: 7px;
+        padding: 14px 16px;
+        border-bottom: 1px solid #333;
+      }
+      .term-bar i {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #4a4a48;
+      }
+      .term pre {
+        margin: 0;
+        padding: 20px 22px 24px;
+        font: 13.5px/1.9 var(--mono);
+        overflow: auto;
+        white-space: pre;
+      }
+      .term .p {
+        color: var(--green);
+      }
+      .term .c {
+        color: #8a8a85;
+      }
+      .term .say {
+        color: var(--yellow);
+      }
+
+      /* ----------------------------------------------------------- formats */
+      .formats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 36px;
+      }
+      .formats span {
+        font: 600 15px/1 var(--sans);
+        padding: 14px 18px;
+        border-radius: 12px;
+        border: 1px solid var(--line-2);
+        background: #fff;
+      }
       .grid3 {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 14px;
-      }
-      @media (max-width: 860px) {
-        .grid3 {
-          grid-template-columns: 1fr;
-        }
+        gap: 16px;
+        margin-top: 40px;
       }
       .pr {
-        background: var(--panel);
         border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 24px;
+        background: #fff;
+      }
+      .pr .ic {
+        width: 40px;
+        height: 40px;
         border-radius: 12px;
-        padding: 18px;
+        display: grid;
+        place-items: center;
+        font-size: 19px;
       }
       .pr h3 {
-        margin: 0 0 6px;
-        font-size: 16px;
+        font-size: 18px;
+        margin: 16px 0 0;
+        letter-spacing: -0.01em;
       }
       .pr p {
-        margin: 0;
-        color: var(--muted);
-        font-size: 14.5px;
+        margin: 6px 0 0;
+        color: var(--ink-2);
+        font-size: 15px;
       }
 
-      /* ------------------------------------------------------------ roadmap */
-      .road {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
+      /* ------------------------------------------------------------ closing */
+      .closing {
+        margin-top: 120px;
+        background: var(--ink);
+        color: #fff;
+        border-radius: 28px;
+        padding: clamp(40px, 7vw, 88px);
+        text-align: center;
+        position: relative;
         overflow: hidden;
       }
-      .road li {
-        display: grid;
-        grid-template-columns: 90px 210px 1fr;
-        gap: 16px;
-        padding: 14px 18px;
-        border-bottom: 1px solid var(--line);
-        background: var(--panel);
-        font-size: 14.5px;
-        align-items: baseline;
+      .closing h2 {
+        margin: 0 auto;
+        max-width: 16ch;
       }
-      .road li:last-child {
-        border-bottom: 0;
+      .closing p {
+        color: #bdbdb8;
+        font-size: 18px;
+        margin: 18px auto 0;
+        max-width: 560px;
       }
-      .road .ph {
-        font: 600 13px var(--mono);
-        color: var(--faint);
+      .closing .cta .btn.light {
+        background: transparent;
+        color: #fff;
+        border-color: #555;
       }
-      .road .t {
-        font-weight: 650;
+      .shapes {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.9;
       }
-      .road .d {
-        color: var(--muted);
-      }
-      .road li.done .ph {
-        color: var(--green);
-      }
-      .road li.next .ph {
-        color: var(--amber);
-      }
-      @media (max-width: 720px) {
-        .road li {
-          grid-template-columns: 1fr;
-          gap: 2px;
-        }
-      }
-
-      /* ------------------------------------------------------------ quick start + footer */
-      .term {
-        background: #0b0c0e;
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        padding: 18px 20px;
-        font: 14px/1.8 var(--mono);
-        overflow: auto;
-        margin: 0;
-      }
-      .term .c {
-        color: var(--faint);
-      }
-      .term .p {
-        color: var(--teal);
-        user-select: none;
+      .shapes i {
+        position: absolute;
+        width: 46px;
+        height: 46px;
       }
       footer {
-        border-top: 1px solid var(--line);
-        padding: 36px 0 56px;
-        color: var(--faint);
+        padding: 48px 0 56px;
+        color: var(--muted);
         font-size: 14px;
       }
       footer .wrap {
         display: flex;
-        gap: 18px;
+        gap: 20px;
         align-items: center;
         flex-wrap: wrap;
       }
-      footer img {
-        height: 26px;
-      }
-
-      /* ------------------------------------------------------------ real edits */
-      .tabs {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin: 0 0 16px;
-      }
-      .tab {
-        font: 600 14px var(--sans);
-        color: var(--muted);
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        padding: 8px 14px;
-        cursor: pointer;
-      }
-      .tab small {
-        font: 12px var(--mono);
-        color: var(--faint);
-        margin-left: 6px;
-      }
-      .tab[aria-selected='true'] {
-        color: var(--text);
-        border-color: color-mix(in srgb, var(--amber) 60%, var(--line));
-        background: var(--panel-2);
-      }
-      .card-head .count {
+      footer nav {
         margin-left: auto;
-        font: 12px var(--mono);
-        color: var(--faint);
-        white-space: nowrap;
-        flex: none;
-      }
-      .ask {
-        margin: 0;
-        padding: 12px 14px;
-        font-size: 14px;
-        color: var(--muted);
-        border-bottom: 1px solid var(--line);
-      }
-      .timeline {
         display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 14px 0;
+        gap: 18px;
       }
-      .timeline input {
-        flex: 1;
-        accent-color: var(--amber);
+      footer a {
+        text-decoration: none;
       }
-      .playbtn {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        border: 1px solid var(--line);
-        background: var(--panel-2);
-        color: var(--text);
-        cursor: pointer;
-        font-size: 13px;
-      }
-      .chip.layer[aria-pressed='true'] {
-        border-color: color-mix(in srgb, var(--teal) 60%, var(--line));
-      }
-      .chip.layer[aria-pressed='true'] .sw {
-        background: var(--teal);
-        border-color: var(--teal);
-      }
-      .chip.current {
-        outline: 2px solid var(--amber);
-        outline-offset: 1px;
-      }
-      .json .c {
-        color: var(--faint);
-      }
-      pre.json.mini {
-        border-top: 1px solid var(--line);
-        max-height: none;
-        font-size: 12.2px;
+      footer a:hover {
+        color: var(--ink);
       }
 
-      /* ------------------------------------------------------------ small screens */
-      .loop-scroll {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
+      /* -------------------------------------------------------- responsive */
+      @media (max-width: 1100px) {
+        .app-body {
+          grid-template-columns: 220px minmax(0, 1fr);
+          height: auto;
+        }
+        .panel.right {
+          grid-column: 1 / -1;
+          border-left: 0;
+          border-top: 1px solid var(--line);
+          max-height: 420px;
+        }
+        .canvas {
+          min-height: 620px;
+        }
       }
-      @media (max-width: 640px) {
-        .wrap {
-          padding: 0 18px;
-        }
-        .loop-scroll svg {
-          min-width: 680px;
-        }
-        #chips {
-          flex-wrap: nowrap;
-          overflow-x: auto;
-          scroll-snap-type: x proximity;
-          scrollbar-width: thin;
-        }
-        #chips .chip {
-          flex: none;
-          scroll-snap-align: start;
-        }
-        .card-head .dot {
+      @media (max-width: 860px) {
+        .nav nav a:not(.btn) {
           display: none;
         }
-        pre.json {
-          max-height: 380px;
-          font-size: 12px;
-          padding: 14px;
+        .cursor {
+          display: none;
         }
-        .term {
-          font-size: 12.5px;
-          padding: 14px 16px;
-          white-space: pre-wrap;
-          overflow-wrap: anywhere;
+        .app-bar .tools,
+        .faces {
+          display: none;
         }
-        .tab {
-          flex: 1 1 100%;
-          text-align: left;
+        .app-body {
+          grid-template-columns: 1fr;
+        }
+        .panel.left {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          max-height: none;
+        }
+        .layers {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+        }
+        .chip .op {
+          display: none;
+        }
+        .canvas {
+          min-height: 0;
+          padding: 36px 16px 92px;
+        }
+        .stage {
+          height: auto;
+          width: 100%;
+        }
+        .frame-label {
+          width: 100%;
+        }
+        .feature,
+        .posters,
+        .start {
+          grid-template-columns: 1fr;
+        }
+        .stickies,
+        .grid3 {
+          grid-template-columns: 1fr;
+        }
+        .sticky {
+          min-height: 0;
+        }
+        section {
+          padding-top: 88px;
         }
       }
     </style>
   </head>
   <body>
-    <a class="skip" href="#play">Skip to the real edits</a>
+    <a class="skip" href="#play">Skip to the live demo</a>
 
     <header class="nav">
       <div class="wrap">
         <a href="#top" aria-label="openretouch home"
-          ><img src="assets/logo-dark.svg" alt="openretouch" width="152" height="30"
+          ><img src="assets/logo.svg" alt="openretouch" width="152" height="30"
         /></a>
         <nav aria-label="Sections">
-          <a href="#play">Real edits</a>
-          <a href="#loop">Agent loop</a>
-          <a href="#pipeline">Pipeline</a>
-          <a href="#errors">Errors</a>
-          <a href="#roadmap">Roadmap</a>
+          <a href="#play">Live demo</a>
+          <a href="#work">Made with it</a>
+          <a href="#how">How it works</a>
+          <a href="#start">Get started</a>
+          <a class="btn dark" href="#start">Try it</a>
         </nav>
       </div>
     </header>
 
     <main id="top">
+      <!-- ============================================================ HERO -->
       <div class="wrap hero">
-        <div>
-          <span class="badge"><i></i> Open source · MIT · Phase 1: render &amp; export</span>
-          <h1>Remotion for <span class="grad">photo editing</span>.</h1>
-          <p class="lede">
-            Tell your coding agent how to edit your photos in plain language. It edits like a senior
-            retoucher: <strong>writes a declarative edit file</strong>, <strong>renders it</strong>,
-            <strong>measures the result</strong>, and <strong>fixes it until it passes</strong>.
-            Your originals are never touched.
-          </p>
+        <div class="cursor c1" aria-hidden="true">
+          <svg width="18" height="22" viewBox="0 0 18 22">
+            <path d="M1 1l15 9-7 1.6L5.6 20z" fill="#9747ff" stroke="#fff" stroke-width="1.5" />
+          </svg>
+          <span style="background: #9747ff">You</span>
         </div>
-        <div aria-label="Example conversation (the target workflow)">
-          <div class="prompt">
-            <div class="who">You</div>
-            <p>
-              “Retouch these portraits like a magazine editor, warm film look, remove the trash can
-              in photo 3, export PSD + Instagram JPG.”
-            </p>
-          </div>
-          <div class="prompt">
-            <div class="who">Your agent, with openretouch · the target workflow</div>
-            <p>
-              Wrote <code>portrait-03.json</code> · 1 retouch, 7 steps · rendered a proxy · fixed
-              0.4% clipped highlights · exported.
-            </p>
-            <ul class="ticks">
-              <li>portrait-03.psd (layered, 16-bit)</li>
-              <li>portrait-03-instagram-4x5.jpg</li>
-              <li>portrait-03.json (re-render or tweak any step)</li>
-            </ul>
-          </div>
+        <div class="cursor c2" aria-hidden="true">
+          <svg width="18" height="22" viewBox="0 0 18 22">
+            <path d="M1 1l15 9-7 1.6L5.6 20z" fill="#f24e1e" stroke="#fff" stroke-width="1.5" />
+          </svg>
+          <span style="background: #f24e1e">Your AI agent</span>
         </div>
-      </div>
 
-      <!-- ===================================================== PLAYGROUND -->
-      <section id="play">
-        <div class="wrap">
-          <p class="eyebrow">1 · The edit file</p>
-          <h2>Every edit is data you can read, diff and re-render.</h2>
-          <p class="sub">
-            One real photo, two edits made with openretouch from one-sentence requests: a warm
-            summer cinematic grade, and the same street at night. Each is a JSON file: the source
-            photo, named masks, and ordered steps with stable <code>id</code>s. Click a step to see
-            the actual render after it, press play to watch the edit build up, and drag the divider
-            to compare with the original.
-          </p>
+        <span class="pill"
+          ><b>Open source</b> Photo editing for Claude Code, Codex and friends</span
+        >
+        <h1>Edit photos by just <span class="hl">asking.</span></h1>
+        <p class="lede">
+          Say what you want in plain words: a warm film look, a festival poster, an 8‑page brochure.
+          Your AI agent does the editing with openretouch, checks its own work, and hands you the
+          finished files. Your originals are never touched.
+        </p>
+        <div class="cta">
+          <a class="btn dark" href="#start">Get started — it's free</a>
+          <a class="btn light" href="#work">See what it made</a>
+        </div>
 
-          <div class="tabs" role="tablist" aria-label="Example edits" id="tabs"></div>
+        <!-- ================================================ LIVE DEMO (editor) -->
+        <div class="app" id="play" aria-label="Live demo: a real edit, step by step">
+          <div class="app-bar">
+            <div class="tools" aria-hidden="true">
+              <i class="on">▲</i><i>#</i><i>□</i><i>✎</i><i>T</i>
+            </div>
+            <div class="file" id="stage-name">porto.webp → porto-summer.json</div>
+            <div class="faces" aria-hidden="true">
+              <span style="background: #9747ff">Y</span>
+              <span style="background: #f24e1e">AI</span>
+            </div>
+            <span class="share" aria-hidden="true">Export</span>
+          </div>
+          <div class="app-body">
+            <aside class="panel left">
+              <h4>Edits <small>2</small></h4>
+              <div class="pages" role="tablist" aria-label="Example edits" id="tabs"></div>
+              <h4>Steps <small>click one</small></h4>
+              <div
+                class="layers"
+                role="group"
+                aria-label="Show the render after a step"
+                id="chips"
+              ></div>
+            </aside>
 
-          <div class="play">
-            <div class="card">
-              <div class="card-head">
-                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                <span class="name" id="stage-name">render</span>
-                <span class="count" id="stage-count"></span>
-              </div>
-              <p class="ask" id="ask"></p>
-              <div class="stage photo" id="stage">
+            <div class="canvas">
+              <div class="frame-label" id="frame-label">Frame</div>
+              <div class="stage" id="stage">
                 <img id="before" alt="" />
                 <div class="after" id="after"><img id="after-img" alt="" /></div>
                 <div class="divider" aria-hidden="true"></div>
+                <i class="handle tl" aria-hidden="true"></i
+                ><i class="handle tr" aria-hidden="true"></i
+                ><i class="handle bl" aria-hidden="true"></i
+                ><i class="handle br" aria-hidden="true"></i>
                 <span class="tag l">Original</span>
                 <span class="tag r" id="tag-r">Edited</span>
                 <input
@@ -964,7 +1364,7 @@
                   aria-label="Before and after divider position"
                 />
               </div>
-              <div class="timeline">
+              <div class="dock">
                 <button
                   type="button"
                   class="playbtn"
@@ -981,476 +1381,381 @@
                   value="1"
                   aria-label="Show the render after step"
                 />
+                <span class="count" id="stage-count"></span>
               </div>
-              <div
-                class="controls"
-                role="group"
-                aria-label="Show the render after a step"
-                id="chips"
-              ></div>
-              <p class="note">
-                Real renders, not mock-ups: every image is the output after that step, a proxy made
-                with <code>openretouch render</code>. Masks are computed from the photo, so they
-                never move when tone changes.
+            </div>
+
+            <aside class="panel right">
+              <h4>What you asked</h4>
+              <p class="ask" id="ask"></p>
+              <h4>The edit file <small id="json-name">edit.json</small></h4>
+              <pre class="json" id="json" aria-live="polite"></pre>
+            </aside>
+          </div>
+        </div>
+        <p class="note">
+          Real renders, not mock-ups. Drag across the photo to compare, press ▶ to watch the edit
+          build up, or click any step.
+        </p>
+      </div>
+
+      <!-- ======================================================== SHOWCASE -->
+      <section id="work">
+        <div class="wrap">
+          <p class="eyebrow"><i style="background: var(--red)"></i> Made with openretouch</p>
+          <h2>Not just photos. Posters, ads, redesigns and print-ready PDFs.</h2>
+          <p class="sub">
+            Each of these started as one request to an AI agent. The agent built the layers, placed
+            the photos and type, checked the result, and exported the files.
+          </p>
+
+          <div class="board">
+            <!-- PDF brochure -->
+            <div class="feature">
+              <div>
+                <div class="fr-label">
+                  <b>Studio profile</b> · page <span id="pg-n">1</span> of 8
+                  <span class="dim">A4 · 300 dpi</span>
+                </div>
+                <div class="frame page-view">
+                  <img
+                    id="pg-img"
+                    src="assets/showcase/brochure-p01.webp"
+                    alt="Ashwastika Design Studio profile, page 1"
+                    width="900"
+                    height="1273"
+                  />
+                </div>
+              </div>
+              <div class="info">
+                <span class="kind pdf">PDF · 8 pages</span>
+                <h3>A print-ready studio brochure for Ashwastika Design Studio</h3>
+                <p>
+                  An 8-page A4 profile: cover, about, services, selected work, industries and
+                  contact. Every page is its own edit file with four layers — paper, photos, type
+                  and lines — so a single change re-renders just that page.
+                </p>
+                <ul class="facts">
+                  <li>8 pages</li>
+                  <li>A4 at 300 dpi</li>
+                  <li>Layered PNG + PSD</li>
+                  <li>One PDF</li>
+                </ul>
+                <div class="thumbs" id="thumbs" aria-label="Brochure pages"></div>
+                <div class="actions">
+                  <a class="btn dark" href="assets/showcase/ashwastika-studio-profile.pdf" download
+                    >Download the PDF <small style="opacity: 0.6">1.5 MB</small></a
+                  >
+                  <a class="btn light" href="assets/showcase/brochure-spreads.webp" target="_blank"
+                    >See all pages</a
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- hiring poster: before / after -->
+            <div class="feature">
+              <div>
+                <div class="fr-label">
+                  <b>Hiring poster</b> · before / after <span class="dim">1500 × 2000</span>
+                </div>
+                <div class="frame ba" id="hire">
+                  <img
+                    src="assets/showcase/hiring-before.webp"
+                    alt="Before: the studio's original dark hiring poster"
+                    width="1200"
+                    height="1600"
+                    loading="lazy"
+                  />
+                  <div class="after">
+                    <img
+                      src="assets/showcase/hiring-after.webp"
+                      alt="After: the hiring poster rebuilt on the studio's green and sand brand"
+                      width="1200"
+                      height="1600"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="divider" aria-hidden="true"></div>
+                  <span class="tag l">Before</span>
+                  <span class="tag r">After</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="50"
+                    aria-label="Hiring poster: before and after divider position"
+                  />
+                </div>
+              </div>
+              <div class="info">
+                <span class="kind redo">Redesign · before → after</span>
+                <h3>A hiring poster, rebuilt on the studio's own brand</h3>
+                <p>
+                  The studio's old poster was dark and busy, with the key details hard to find. The
+                  agent rebuilt it on the brand from their website: green and sand colours, a real
+                  photo, clear icons for each requirement, and a big “Apply on WhatsApp” button.
+                </p>
+                <ul class="facts">
+                  <li>Same size as the original</li>
+                  <li>Brand colours and fonts</li>
+                  <li>Every part on its own layer</li>
+                </ul>
+                <div class="actions">
+                  <a class="btn light" href="assets/showcase/hiring-after.webp" target="_blank"
+                    >Open the new poster</a
+                  >
+                  <a class="btn light" href="assets/showcase/hiring-before.webp" target="_blank"
+                    >Open the original</a
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- posters -->
+            <div class="posters">
+              <div class="poster">
+                <div class="fr-label">
+                  <b>Rolling Loud India 2026</b> <span class="dim">1500 × 2000</span>
+                </div>
+                <a class="frame" href="assets/showcase/rolling-loud-india.webp" target="_blank">
+                  <img
+                    src="assets/showcase/rolling-loud-india.webp"
+                    alt="Rolling Loud India 2026 thank-you poster with the line-up for both days"
+                    width="1200"
+                    height="1600"
+                    loading="lazy"
+                  />
+                </a>
+                <div class="info">
+                  <span class="kind poster">Event poster</span>
+                  <h3>A “that's a wrap” poster for a music festival</h3>
+                  <p>
+                    Festival artwork, dates, venue and the line-up for both days, laid out in the
+                    festival's colours. A fan-made poster, not an official release.
+                  </p>
+                </div>
+              </div>
+              <div class="poster">
+                <div class="fr-label">
+                  <b>Eat Club · Hungry, Bombay?</b> <span class="dim">1080 × 1350</span>
+                </div>
+                <a class="frame" href="assets/showcase/eatclub-hungry-bombay.webp" target="_blank">
+                  <img
+                    src="assets/showcase/eatclub-hungry-bombay.webp"
+                    alt="Eat Club Instagram ad: Hungry, Bombay? over a plate of wraps"
+                    width="1080"
+                    height="1350"
+                    loading="lazy"
+                  />
+                </a>
+                <div class="info">
+                  <span class="kind ad">Instagram ad · 4:5</span>
+                  <h3>A food-delivery ad, ready for Instagram</h3>
+                  <p>
+                    The food photo was sharpened and graded, then the headline, badge and button
+                    were layered on top in a 4:5 frame that fits the feed.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- spreads -->
+            <div>
+              <div class="fr-label">
+                <b>All 8 brochure pages</b> <span class="dim">contact sheet</span>
+              </div>
+              <div class="frame spreads">
+                <img
+                  src="assets/showcase/brochure-spreads.webp"
+                  alt="All eight pages of the Ashwastika studio brochure side by side"
+                  width="1800"
+                  height="1264"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+          </div>
+          <p class="note">
+            Brand names and logos belong to their owners and are shown only as examples of the work.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================== HOW IT WORKS -->
+      <section id="how">
+        <div class="wrap">
+          <p class="eyebrow"><i style="background: var(--purple)"></i> How it works</p>
+          <h2>Three steps. No sliders to learn.</h2>
+          <div class="stickies">
+            <div class="sticky s1">
+              <span class="n">1</span>
+              <h3>Drop in your photos</h3>
+              <p>Put your photos, logos or product shots in a folder. That's your project.</p>
+              <p class="eg">portrait.jpg · logo.png · food.webp</p>
+            </div>
+            <div class="sticky s2">
+              <span class="n">2</span>
+              <h3>Ask in plain words</h3>
+              <p>
+                Tell your AI agent what you want, the way you'd brief a designer. Ask for changes
+                the same way.
+              </p>
+              <p class="eg">“Warm summer look, and remove the bin on the left.”</p>
+            </div>
+            <div class="sticky s3">
+              <span class="n">3</span>
+              <h3>Get your files</h3>
+              <p>
+                The agent edits, looks at the result, fixes what's off, and exports every size and
+                format you asked for.
+              </p>
+              <p class="eg">JPG · Instagram 4:5 · layered PSD · PDF</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== GET STARTED -->
+      <section id="start">
+        <div class="wrap">
+          <p class="eyebrow"><i style="background: var(--green)"></i> Get started</p>
+          <h2>Up and running in two minutes.</h2>
+          <div class="start">
+            <ol class="steps">
+              <li>
+                <span class="dot" style="background: var(--purple)">1</span>
+                <div>
+                  <b>Get the code</b
+                  ><span>Clone the project and install it. You need Node 22+.</span>
+                </div>
+              </li>
+              <li>
+                <span class="dot" style="background: var(--red)">2</span>
+                <div>
+                  <b>Try an example</b
+                  ><span>Render one of the ready-made edits to see it work on your machine.</span>
+                </div>
+              </li>
+              <li>
+                <span class="dot" style="background: var(--cyan)">3</span>
+                <div>
+                  <b>Open your AI agent in the folder</b
+                  ><span>Claude Code, Codex or similar. Then just ask for the edit you want.</span>
+                </div>
+              </li>
+            </ol>
+            <div class="term">
+              <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <pre><span class="c"># 1 · get the code</span>
+<span class="p">$</span> git clone https://github.com/maruakshay/open-retouch
+<span class="p">$</span> cd open-retouch &amp;&amp; pnpm i
+
+<span class="c"># 2 · try an example</span>
+<span class="p">$</span> pnpm openretouch render examples/cinematic.json --proxy
+
+<span class="c"># 3 · ask your agent</span>
+<span class="p">$</span> claude
+<span class="say">&gt; Make photo.jpg a warm film look and export an Instagram JPG</span></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== WHY / FORMATS -->
+      <section id="why">
+        <div class="wrap">
+          <p class="eyebrow"><i style="background: var(--cyan)"></i> Why people use it</p>
+          <h2>Pro results, without the pro tools.</h2>
+          <div class="grid3">
+            <div class="pr">
+              <div class="ic" style="background: #f1e8ff">↺</div>
+              <h3>Your originals stay safe</h3>
+              <p>Every edit is saved as a small recipe file. Undo, tweak or redo any time.</p>
+            </div>
+            <div class="pr">
+              <div class="ic" style="background: #ffe9e4">◎</div>
+              <h3>It checks its own work</h3>
+              <p>
+                The agent looks at each result and fixes blown-out skies, odd colours and halos.
               </p>
             </div>
-
-            <div class="card">
-              <div class="card-head">
-                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                <span class="name" id="json-name">edit.json</span>
-              </div>
-              <pre class="json" id="json" aria-live="polite"></pre>
+            <div class="pr">
+              <div class="ic" style="background: #e6f7ff">⧉</div>
+              <h3>One look, many photos</h3>
+              <p>Save a look you like and apply it to 1 photo or 500, and they all match.</p>
             </div>
+            <div class="pr">
+              <div class="ic" style="background: #e8f8ef">▦</div>
+              <h3>Layers, like Photoshop</h3>
+              <p>Photos, text, shapes and effects on separate layers. Export a layered PSD.</p>
+            </div>
+            <div class="pr">
+              <div class="ic" style="background: #fff6d6">⚡</div>
+              <h3>Runs on your computer</h3>
+              <p>No uploads, no subscriptions. Free and open source under the MIT license.</p>
+            </div>
+            <div class="pr">
+              <div class="ic" style="background: #f3f3f1">✳</div>
+              <h3>Works with your agent</h3>
+              <p>Built for Claude Code, Codex and other AI coding agents you already use.</p>
+            </div>
+          </div>
+          <div class="formats" aria-label="Export formats">
+            <span>JPG</span><span>PNG</span><span>WebP</span><span>AVIF</span><span>TIFF</span
+            ><span>Layered PSD</span><span>Instagram sizes</span><span>Print pages → PDF</span>
           </div>
         </div>
       </section>
 
-      <!-- ===================================================== PEN TOOL -->
-      <!-- ===================================================== LOOP -->
-      <section id="loop" class="loop">
-        <div class="wrap">
-          <p class="eyebrow">2 · The agent loop</p>
-          <h2>The agent can see and measure its own work.</h2>
-          <p class="sub">
-            Skills teach the agent to work like a senior editor: plan in editing terms, render a
-            fast proxy, check numbers (clipping, white balance, saturation, ΔE), look at crops, and
-            stop when it passes, at most five rounds.
+      <div class="wrap">
+        <div class="closing">
+          <div class="shapes" aria-hidden="true">
+            <i style="left: 6%; top: 18%; background: var(--red); border-radius: 50% 50% 0 50%"></i>
+            <i style="left: 12%; bottom: 14%; background: var(--purple); border-radius: 50%"></i>
+            <i style="right: 8%; top: 16%; background: var(--cyan); border-radius: 50%"></i>
+            <i
+              style="
+                right: 13%;
+                bottom: 18%;
+                background: var(--green);
+                border-radius: 0 50% 50% 50%;
+              "
+            ></i>
+            <i
+              style="
+                right: 30%;
+                top: 8%;
+                width: 20px;
+                height: 20px;
+                background: var(--yellow);
+                border-radius: 4px;
+              "
+            ></i>
+          </div>
+          <h2>What will you ask for first?</h2>
+          <p>
+            A portrait retouch, a product shot, a poster or a full brochure. Start with one photo.
           </p>
-
-          <div class="loop-scroll">
-            <svg viewBox="0 0 1000 250" role="img" aria-labelledby="loop-title loop-desc">
-              <title id="loop-title">The openretouch agent loop</title>
-              <desc id="loop-desc">
-                Analyze, plan, write, validate, render a proxy, inspect. If the checks fail,
-                critique and fix, then write again, up to five times. When they pass, export.
-              </desc>
-              <defs>
-                <marker
-                  id="ah"
-                  viewBox="0 0 10 10"
-                  refX="8"
-                  refY="5"
-                  markerWidth="7"
-                  markerHeight="7"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M0 0L10 5L0 10z" fill="#6e7480" />
-                </marker>
-                <marker
-                  id="ah-a"
-                  viewBox="0 0 10 10"
-                  refX="8"
-                  refY="5"
-                  markerWidth="7"
-                  markerHeight="7"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M0 0L10 5L0 10z" fill="#ffb347" />
-                </marker>
-                <marker
-                  id="ah-g"
-                  viewBox="0 0 10 10"
-                  refX="8"
-                  refY="5"
-                  markerWidth="7"
-                  markerHeight="7"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M0 0L10 5L0 10z" fill="#7bd88f" />
-                </marker>
-              </defs>
-              <g
-                font-family="ui-sans-serif, system-ui, sans-serif"
-                font-size="15"
-                text-anchor="middle"
-              >
-                <!-- nodes -->
-                <g>
-                  <rect
-                    x="10"
-                    y="90"
-                    width="130"
-                    height="54"
-                    rx="12"
-                    fill="#16181d"
-                    stroke="#2a2e36"
-                  />
-                  <text x="75" y="122" fill="#ece9e3" font-weight="650">Analyze</text>
-                  <rect
-                    x="175"
-                    y="90"
-                    width="130"
-                    height="54"
-                    rx="12"
-                    fill="#16181d"
-                    stroke="#2a2e36"
-                  />
-                  <text x="240" y="122" fill="#ece9e3" font-weight="650">Plan</text>
-                  <rect
-                    x="340"
-                    y="90"
-                    width="130"
-                    height="54"
-                    rx="12"
-                    fill="#16181d"
-                    stroke="#ffb347"
-                  />
-                  <text x="405" y="122" fill="#ece9e3" font-weight="650">Write edit</text>
-                  <rect
-                    x="505"
-                    y="90"
-                    width="130"
-                    height="54"
-                    rx="12"
-                    fill="#16181d"
-                    stroke="#2a2e36"
-                  />
-                  <text x="570" y="122" fill="#ece9e3" font-weight="650">Validate</text>
-                  <rect
-                    x="670"
-                    y="90"
-                    width="130"
-                    height="54"
-                    rx="12"
-                    fill="#16181d"
-                    stroke="#2a2e36"
-                  />
-                  <text x="735" y="122" fill="#ece9e3" font-weight="650">Render proxy</text>
-                  <rect
-                    x="835"
-                    y="90"
-                    width="150"
-                    height="54"
-                    rx="12"
-                    fill="#16181d"
-                    stroke="#2bb3b1"
-                  />
-                  <text x="910" y="122" fill="#ece9e3" font-weight="650">Inspect + check</text>
-                </g>
-                <!-- forward arrows -->
-                <g stroke="#6e7480" stroke-width="2" fill="none" marker-end="url(#ah)">
-                  <path d="M142 117H171" />
-                  <path d="M307 117H336" />
-                  <path d="M472 117H501" />
-                  <path d="M637 117H666" />
-                  <path d="M802 117H831" />
-                </g>
-                <!-- fix loop -->
-                <path
-                  d="M910 88C910 20 405 20 405 86"
-                  stroke="#ffb347"
-                  stroke-width="2.2"
-                  fill="none"
-                  stroke-dasharray="7 6"
-                  marker-end="url(#ah-a)"
-                />
-                <rect
-                  x="560"
-                  y="12"
-                  width="250"
-                  height="30"
-                  rx="15"
-                  fill="#0f1013"
-                  stroke="#ffb347"
-                />
-                <text x="685" y="32" fill="#ffb347" font-size="14" font-weight="600">
-                  critique &amp; fix · up to 5×
-                </text>
-                <!-- export -->
-                <path
-                  d="M910 146V196"
-                  stroke="#7bd88f"
-                  stroke-width="2.2"
-                  fill="none"
-                  marker-end="url(#ah-g)"
-                />
-                <rect
-                  x="845"
-                  y="198"
-                  width="130"
-                  height="44"
-                  rx="12"
-                  fill="#16181d"
-                  stroke="#7bd88f"
-                />
-                <text x="910" y="225" fill="#7bd88f" font-weight="650">Export</text>
-                <text x="760" y="180" fill="#6e7480" font-size="13">passes the checklist</text>
-              </g>
-            </svg>
-          </div>
-
-          <div class="loop-steps">
-            <div class="step">
-              <span class="n">01 · ANALYZE</span><b>Look and measure</b>
-              <p>Metrics and a small preview of the original.</p>
-              <code>openretouch inspect photo.jpg</code><span class="soon">Phase 2</span>
-            </div>
-            <div class="step">
-              <span class="n">02 · PLAN + WRITE</span><b>Think like an editor</b>
-              <p>Cleanup → tone → color → local → finishing, each step with a <code>note</code>.</p>
-              <code>openretouch schema color-grade</code>
-            </div>
-            <div class="step">
-              <span class="n">03 · VALIDATE + RENDER</span><b>Fail fast, preview cheap</b>
-              <p>Every mistake in one pass, then a 1600 px proxy.</p>
-              <code>openretouch validate edit.json</code>
-            </div>
-            <div class="step">
-              <span class="n">04 · INSPECT + EXPORT</span><b>Check, fix, ship</b>
-              <p>Clipping, halos, skin tone, “less is more”. Then full-res exports.</p>
-              <code>openretouch export edit.json</code><span class="soon">Phase 1</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================================================== PIPELINE -->
-      <section id="pipeline">
-        <div class="wrap">
-          <p class="eyebrow">3 · The render pipeline</p>
-          <h2>Clean the plate first. Grade on top. Convert last.</h2>
-          <p class="sub">
-            The order is fixed, the way a retoucher works. Pixels stay in linear-light Float32
-            (wide-gamut Rec.2020) until export, so intermediate steps never cause banding.
-          </p>
-          <div class="pipe">
-            <div class="stagebox">
-              <span class="k">source</span>
-              <h3>Original</h3>
-              <p>Decoded with its ICC profile. Never modified.</p>
-            </div>
-            <div class="stagebox retouch">
-              <span class="k">retouch[]</span>
-              <h3>Cleanup</h3>
-              <p>Heal, clone, AI object removal, generative fill, on the source.</p>
-            </div>
-            <div class="stagebox">
-              <span class="k">steps[]</span>
-              <h3>Adjustments</h3>
-              <p>Tone, color, masks, blend modes, looks, finishing. 19 ops.</p>
-            </div>
-            <div class="stagebox">
-              <span class="k">geometry</span>
-              <h3>Frame</h3>
-              <p>Rotate, perspective, straighten, crop. Masks stay put.</p>
-            </div>
-            <div class="stagebox">
-              <span class="k">exports[]</span>
-              <h3>Deliver</h3>
-              <p>PSD, JPG, PNG, WebP, AVIF, TIFF with presets and output sharpening.</p>
-            </div>
-          </div>
-          <div class="callout">
-            <span aria-hidden="true">💡</span>
-            <span
-              ><b>Why cleanup comes first:</b> AI fills are cached by source image + region +
-              settings. Tweak a curve and the object you removed stays removed: no re-run, no new
-              cost, no surprise. In the PSD, retouch layers sit right above the base layer, where a
-              retoucher expects them.</span
+          <div class="cta">
+            <a class="btn blue" href="#start">Get started</a>
+            <a class="btn light" href="https://github.com/maruakshay/open-retouch"
+              >View on GitHub</a
             >
           </div>
         </div>
-      </section>
-
-      <!-- ===================================================== ERRORS -->
-      <section id="errors">
-        <div class="wrap">
-          <p class="eyebrow">4 · Built for agents</p>
-          <h2>Every mistake reported at once, with the fix.</h2>
-          <p class="sub">
-            Every command prints one JSON document with stable error codes, the exact path, the step
-            id and a hint. This is real output from
-            <code>openretouch validate examples/broken.json</code>: 12 problems, one round.
-          </p>
-          <div class="two">
-            <div class="card">
-              <div class="card-head">
-                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                <span class="name">broken.json (excerpt)</span>
-              </div>
-              <pre class="json" id="broken"></pre>
-            </div>
-            <div class="card">
-              <div class="card-head">
-                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                <span class="name">validate → errors (excerpt)</span>
-              </div>
-              <ul class="err">
-                <li>
-                  <span class="code">unknown_op</span
-                  ><span class="msg"
-                    >unknown op "exposre" <span class="path">steps[0] · lift</span
-                    ><span class="hint">Did you mean "exposure"?</span></span
-                  >
-                </li>
-                <li>
-                  <span class="code">wrong_list</span
-                  ><span class="msg"
-                    >"inpaint" belongs in "retouch", not "steps"
-                    <span class="path">steps[4] · remove-bin</span
-                    ><span class="hint"
-                      >Move this entry to the top-level "retouch" array.</span
-                    ></span
-                  >
-                </li>
-                <li>
-                  <span class="code">unknown_field</span
-                  ><span class="msg"
-                    >unknown field "feathr" <span class="path">masks.sky</span
-                    ><span class="hint"
-                      >"feather" belongs inside "refine": { "feather": … }</span
-                    ></span
-                  >
-                </li>
-                <li>
-                  <span class="code">schema</span
-                  ><span class="msg"
-                    >must be &lt;= 5 (got 9) <span class="path">steps[1].ev · lift</span></span
-                  >
-                </li>
-                <li>
-                  <span class="code">unknown_mask</span
-                  ><span class="msg"
-                    >mask "skyy" is not defined <span class="path">steps[1].mask · lift</span
-                    ><span class="hint">Did you mean "sky"?</span></span
-                  >
-                </li>
-                <li>
-                  <span class="code">duplicate_id</span
-                  ><span class="msg"
-                    >id "lift" is already used by steps[0]
-                    <span class="path">steps[1].id</span></span
-                  >
-                </li>
-                <li>
-                  <span class="code">file_not_found</span
-                  ><span class="msg"
-                    >source image not found: examples/images/missing.jpg
-                    <span class="path">source</span></span
-                  >
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================================================== PRINCIPLES -->
-      <section id="principles">
-        <div class="wrap">
-          <p class="eyebrow">5 · Principles</p>
-          <h2>Small core. Honest pixels. No lock-in.</h2>
-          <div class="grid3" style="margin-top: 28px">
-            <div class="pr">
-              <h3>Non-destructive</h3>
-              <p>Every output is source + edit file. Re-render, tweak a step, or batch a look.</p>
-            </div>
-            <div class="pr">
-              <h3>Edit-as-data</h3>
-              <p>Strict JSON, validated. No code runs inside an edit file, ever.</p>
-            </div>
-            <div class="pr">
-              <h3>Small core</h3>
-              <p>No Python, no PyTorch. AI models are optional and download on first use.</p>
-            </div>
-            <div class="pr">
-              <h3>Pluggable AI</h3>
-              <p>Local ONNX or remote API providers. The edit file never depends on which ran.</p>
-            </div>
-            <div class="pr">
-              <h3>Reproducible</h3>
-              <p>Generative steps record provider, model, seed and inputs; results are cached.</p>
-            </div>
-            <div class="pr">
-              <h3>Safe to share</h3>
-              <p>
-                Referenced files must stay inside the project. Non-commercial models are opt-in
-                only.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================================================== ROADMAP -->
-      <section id="roadmap">
-        <div class="wrap">
-          <p class="eyebrow">6 · Roadmap</p>
-          <h2>Where it is today.</h2>
-          <p class="sub">
-            The schema, CLI and renderer are done: <code>render</code> and <code>export</code> work
-            today. Inspection, the agent's eyes, comes next.
-          </p>
-          <ol class="road">
-            <li class="done">
-              <span class="ph">0 ✓</span><span class="t">Scaffold</span
-              ><span class="d"
-                >Edit-file schema v1, <code>validate</code>, <code>schema</code>,
-                <code>migrate</code>, CI</span
-              >
-            </li>
-            <li class="done">
-              <span class="ph">1a ✓</span><span class="t">Core pipeline</span
-              ><span class="d"
-                >ICC decode → linear Rec.2020, tone, white balance, exports, proxies</span
-              >
-            </li>
-            <li class="done">
-              <span class="ph">1b ✓</span><span class="t">Core ops</span
-              ><span class="d"
-                >HSL, color grade, LUT, clarity, texture, dehaze, blend modes, geometry</span
-              >
-            </li>
-            <li class="next">
-              <span class="ph">2 →</span><span class="t">Inspect</span
-              ><span class="d">Metrics, before/after, crops: the agent's eyes</span>
-            </li>
-            <li>
-              <span class="ph">3</span><span class="t">Masks</span
-              ><span class="d"
-                >Gradient, radial, pen-tool paths, brush, luminance and color ranges, refine</span
-              >
-            </li>
-            <li>
-              <span class="ph">4</span><span class="t">Layered PSD</span
-              ><span class="d">8/16-bit, retouch layers, layer masks, blend modes</span>
-            </li>
-            <li>
-              <span class="ph">5–6</span><span class="t">AI + retouch</span
-              ><span class="d"
-                >Subject masks, segmentation, healing, object removal, remote providers</span
-              >
-            </li>
-            <li>
-              <span class="ph">7–8</span><span class="t">Skills + release</span
-              ><span class="d">Senior-editor skills, batch looks, v0.1.0 on npm</span>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <!-- ===================================================== QUICK START -->
-      <section id="start">
-        <div class="wrap">
-          <p class="eyebrow">7 · Try it</p>
-          <h2>Render your first edit file.</h2>
-          <pre class="term"><span class="c"># clone the repo, then</span>
-<span class="p">$ </span>pnpm i
-<span class="p">$ </span>pnpm openretouch validate examples/basic.json
-<span class="p">$ </span>pnpm openretouch render examples/basic.json --proxy
-<span class="p">$ </span>pnpm openretouch validate examples/broken.json   <span class="c"># what an agent sees</span>
-<span class="p">$ </span>pnpm openretouch schema --list                   <span class="c"># every op and mask type</span></pre>
-        </div>
-      </section>
+      </div>
     </main>
 
     <footer>
       <div class="wrap">
-        <img src="assets/logo-dark.svg" alt="openretouch" width="132" height="26" />
-        <span
-          >MIT licensed. Third-party models and assets are listed in THIRD_PARTY_LICENSES.md.</span
-        >
+        <img src="assets/logo.svg" alt="openretouch" width="132" height="26" />
+        <span>Free and open source · MIT license</span>
+        <nav aria-label="Footer">
+          <a href="edit-file.md">Edit-file reference</a>
+          <a href="decisions.md">Design decisions</a>
+          <a href="https://github.com/maruakshay/open-retouch">GitHub</a>
+        </nav>
       </div>
     </footer>
 
@@ -1730,6 +2035,7 @@
         $('before').alt = `${edit.title}: the original photo`;
         $('after-img').alt = `${edit.title}: the render after the selected step`;
         $('stage-name').textContent = `${edit.source} → ${edit.file}`;
+        $('frame-label').textContent = `${edit.title} · ${edit.w} × ${edit.h}`;
         $('json-name').textContent = edit.file;
         $('ask').textContent = edit.prompt;
         $('scrub').max = String(edit.stages.length - 1);
@@ -1784,20 +2090,29 @@
         $('stage').style.setProperty('--split', `${e.target.value}%`);
       });
 
-      const BROKEN = `{
-  "version": 1,
-  "source": "images/missing.jpg",
-  "masks": {
-    "sky": { "type": "linear-gradient", "from": [0.5, 0], "to": [0.5, 0.4], "feathr": 0.1 }
-  },
-  "steps": [
-    { "id": "lift", "op": "exposre", "ev": 0.3 },
-    { "id": "lift", "op": "exposure", "ev": 9, "mask": "skyy" },
-    …
-    { "id": "remove-bin", "op": "inpaint", "region": { "type": "box", … } }
-  ]
-}`;
-      $('broken').innerHTML = BROKEN.split('\n').map(highlight).join('\n');
+      // Brochure page picker
+      const thumbs = $('thumbs');
+      for (let i = 1; i <= 8; i++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'thumb';
+        b.style.backgroundImage = `url(assets/showcase/brochure-p0${i}.webp)`;
+        b.setAttribute('aria-label', `Show brochure page ${i}`);
+        b.setAttribute('aria-pressed', String(i === 1));
+        b.innerHTML = `<span>${i}</span>`;
+        b.addEventListener('click', () => {
+          $('pg-img').src = `assets/showcase/brochure-p0${i}.webp`;
+          $('pg-img').alt = `Ashwastika Design Studio profile, page ${i}`;
+          $('pg-n').textContent = String(i);
+          for (const t of thumbs.children) t.setAttribute('aria-pressed', String(t === b));
+        });
+        thumbs.appendChild(b);
+      }
+
+      // Hiring poster before/after slider
+      document.querySelector('#hire input').addEventListener('input', (e) => {
+        $('hire').style.setProperty('--split', `${e.target.value}%`);
+      });
 
       select(EDITS[0].key);
     </script>

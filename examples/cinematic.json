@@ -1,0 +1,82 @@
+{
+  "$schema": "../packages/schema/edit.v1.schema.json",
+  "version": 1,
+  "source": "images/seattle.webp",
+  "meta": {
+    "title": "Cinematic city",
+    "description": "Teal-and-orange film grade, matte blacks, a darkened foreground frame and a 2.39:1 anamorphic crop."
+  },
+  "masks": {
+    "sky": { "type": "linear-gradient", "from": [0.5, 0.2], "to": [0.5, 0.48] },
+    "frame": {
+      "type": "luminance-range",
+      "range": [0, 0.18],
+      "softness": 0.1
+    }
+  },
+  "steps": [
+    {
+      "id": "wb",
+      "op": "white-balance",
+      "temperature": -6,
+      "tint": 2,
+      "note": "cool the base so warm highlights stand out"
+    },
+    {
+      "id": "tone",
+      "op": "highlights-shadows",
+      "highlights": -45,
+      "shadows": 15,
+      "note": "hold the bright clouds"
+    },
+    {
+      "id": "matte",
+      "op": "curves",
+      "rgb": [
+        [0, 0.06],
+        [0.25, 0.2],
+        [0.75, 0.8],
+        [1, 0.96]
+      ],
+      "blend": "luminosity",
+      "note": "S-curve with lifted blacks for a film-print matte"
+    },
+    { "id": "sky-drama", "op": "exposure", "ev": -0.4, "mask": "sky" },
+    { "id": "haze", "op": "dehaze", "amount": 12 },
+    {
+      "id": "frame-crush",
+      "op": "exposure",
+      "ev": -0.5,
+      "mask": "frame",
+      "note": "sink the window frame so the eye goes to the city"
+    },
+    {
+      "id": "teal-orange",
+      "op": "color-grade",
+      "shadows": { "hue": 195, "saturation": 28 },
+      "midtones": { "hue": 200, "saturation": 6 },
+      "highlights": { "hue": 35, "saturation": 22 },
+      "blending": 65,
+      "balance": 10
+    },
+    {
+      "id": "palette",
+      "op": "hsl",
+      "ranges": {
+        "orange": { "saturation": 15 },
+        "blue": { "hue": -15, "saturation": -10 },
+        "aqua": { "saturation": 10 }
+      },
+      "note": "push blues toward teal, keep autumn trees warm"
+    },
+    { "id": "vignette", "op": "vignette", "amount": -20, "feather": 0.7 },
+    { "id": "film", "op": "grain", "amount": 18, "size": 30, "seed": 7 }
+  ],
+  "geometry": {
+    "crop": { "box": [0, 0.36, 1, 0.78], "aspect": "2.39:1" }
+  },
+  "exports": [
+    { "format": "jpg", "preset": "web-2000", "quality": 90, "sharpen": "screen" },
+    { "format": "tiff", "bitDepth": 16, "colorSpace": "display-p3" }
+  ]
+}
